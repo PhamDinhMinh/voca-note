@@ -10,7 +10,6 @@ export const colors = {
   inkFaint: '#6B6984',
   line: '#E9E3D7',
   brand: '#1E2A78',
-  brandPressed: '#151E5C',
   brandSoft: '#E8EAFB',
   highlight: '#FFE066',
   stage: '#151A3F',

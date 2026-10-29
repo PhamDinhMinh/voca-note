@@ -322,7 +322,7 @@
     },
     "ans-a": {
       "type": "color",
-      "value": "#E5484D"
+      "value": "#D93B42"
     },
     "ans-b": {
       "type": "color",
@@ -334,11 +334,11 @@
     },
     "ans-d": {
       "type": "color",
-      "value": "#0E9460"
+      "value": "#0A8455"
     },
     "success": {
       "type": "color",
-      "value": "#0E9460"
+      "value": "#0A7A4F"
     },
     "success-soft": {
       "type": "color",
@@ -346,7 +346,7 @@
     },
     "danger": {
       "type": "color",
-      "value": "#D93B3F"
+      "value": "#C0303A"
     },
     "danger-soft": {
       "type": "color",
@@ -399,6 +399,10 @@
     "s-3xl": {
       "type": "number",
       "value": 32
+    },
+    "ink-faint": {
+      "type": "color",
+      "value": "#6B6984"
     }
   },
   "fileToken": "45982290-c46f-4e8f-b6e2-79ad8a6e0286"
