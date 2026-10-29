@@ -58,11 +58,8 @@ export function Button({
       style={[
         styles.base,
         compact && styles.compact,
-        {
-          backgroundColor: palette.background,
-          borderColor: palette.border ?? 'transparent',
-          opacity: disabled ? 0.45 : 1,
-        },
+        { backgroundColor: palette.background, borderColor: palette.border ?? 'transparent' },
+        disabled && styles.disabled,
         style,
       ]}
     >
@@ -87,6 +84,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     paddingHorizontal: spacing.xl,
     justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.45,
   },
   compact: {
     minHeight: 48,

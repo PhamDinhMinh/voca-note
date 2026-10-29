@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
   /** Scale applied while pressed. */
@@ -21,7 +23,6 @@ export function PressableScale({
   pressedScale = 0.97,
   onPressIn,
   onPressOut,
-  children,
   ...rest
 }: PressableScaleProps) {
   const reducedMotion = useReducedMotion();
@@ -40,7 +41,7 @@ export function PressableScale({
   };
 
   return (
-    <Pressable
+    <AnimatedPressable
       {...rest}
       onPressIn={(e: GestureResponderEvent) => {
         animateTo(pressedScale);
@@ -50,12 +51,7 @@ export function PressableScale({
         animateTo(1);
         onPressOut?.(e);
       }}
-    >
-      {state => (
-        <Animated.View style={[style, { transform: [{ scale }] }]}>
-          {typeof children === 'function' ? children(state) : children}
-        </Animated.View>
-      )}
-    </Pressable>
+      style={[style, { transform: [{ scale }] }]}
+    />
   );
 }

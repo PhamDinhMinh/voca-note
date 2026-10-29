@@ -1,5 +1,6 @@
 import React from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../app/theme/tokens';
 
 export interface FormLayoutProps {
@@ -11,8 +12,14 @@ export interface FormLayoutProps {
 
 /** Scrollable form body with a footer that stays reachable when typing. */
 export function FormLayout({ header, children, footer }: FormLayoutProps) {
+  const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior="padding">
+    // The view sits below the status bar inset; tell it so the footer clears the keyboard.
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior="padding"
+      keyboardVerticalOffset={insets.top}
+    >
       {header}
       <ScrollView
         style={styles.flex}
