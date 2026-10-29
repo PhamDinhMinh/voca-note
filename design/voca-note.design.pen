@@ -1,0 +1,405 @@
+{
+  "version": "2.19",
+  "children": [
+    {
+      "type": "frame",
+      "id": "oBdBq",
+      "x": 0,
+      "y": 0,
+      "name": "Components",
+      "fill": "#F1ECE3",
+      "gap": 40,
+      "padding": 40,
+      "children": [
+        {
+          "type": "frame",
+          "id": "qwMz9",
+          "name": "Buttons",
+          "width": 320,
+          "layout": "vertical",
+          "gap": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "ZVqfX",
+              "name": "Buttons Title",
+              "fill": "$ink-muted",
+              "content": "Buttons",
+              "fontFamily": "Be Vietnam Pro",
+              "fontSize": 14,
+              "fontWeight": "700"
+            },
+            {
+              "type": "frame",
+              "id": "BvX3J",
+              "name": "Button / Primary",
+              "reusable": true,
+              "width": "fill_container",
+              "height": 56,
+              "fill": "$brand",
+              "cornerRadius": "$r-md",
+              "gap": 8,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Z0ZBi",
+                  "name": "Icon",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "play",
+                  "library": "lucide",
+                  "fill": "#FFFFFF"
+                },
+                {
+                  "type": "text",
+                  "id": "oc5iW",
+                  "name": "Label",
+                  "fill": "#FFFFFF",
+                  "content": "Start quiz",
+                  "fontFamily": "Be Vietnam Pro",
+                  "fontSize": 17,
+                  "fontWeight": "700"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "jOMrT",
+              "name": "Button / Secondary",
+              "reusable": true,
+              "width": "fill_container",
+              "height": 56,
+              "fill": "$surface",
+              "cornerRadius": "$r-md",
+              "stroke": "$line",
+              "strokeWidth": 2,
+              "gap": 8,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "OBWro",
+                  "name": "Icon",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "plus",
+                  "library": "lucide",
+                  "fill": "$brand"
+                },
+                {
+                  "type": "text",
+                  "id": "IKJco",
+                  "name": "Label",
+                  "fill": "$brand",
+                  "content": "Add word",
+                  "fontFamily": "Be Vietnam Pro",
+                  "fontSize": 17,
+                  "fontWeight": "700"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "JWga7",
+              "name": "Button / Danger",
+              "reusable": true,
+              "width": "fill_container",
+              "height": 56,
+              "fill": "$danger-soft",
+              "cornerRadius": "$r-md",
+              "gap": 8,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "Gne1D",
+                  "name": "Icon",
+                  "width": 20,
+                  "height": 20,
+                  "icon": "trash-2",
+                  "library": "lucide",
+                  "fill": "$danger"
+                },
+                {
+                  "type": "text",
+                  "id": "KaWAi",
+                  "name": "Label",
+                  "fill": "$danger",
+                  "content": "Delete word",
+                  "fontFamily": "Be Vietnam Pro",
+                  "fontSize": 17,
+                  "fontWeight": "700"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "cdqus",
+          "name": "Inputs",
+          "width": 320,
+          "layout": "vertical",
+          "gap": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "wWCgJ",
+              "name": "Inputs Title",
+              "fill": "$ink-muted",
+              "content": "Inputs & chips",
+              "fontFamily": "Be Vietnam Pro",
+              "fontSize": 14,
+              "fontWeight": "700"
+            },
+            {
+              "type": "frame",
+              "id": "XSnih",
+              "name": "Field",
+              "reusable": true,
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 8,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "vCVsV",
+                  "name": "Field Label",
+                  "fill": "$ink-muted",
+                  "content": "English word",
+                  "fontFamily": "Be Vietnam Pro",
+                  "fontSize": 14,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "bCU6x",
+                  "name": "Field Box",
+                  "width": "fill_container",
+                  "height": 52,
+                  "fill": "$surface",
+                  "cornerRadius": "$r-md",
+                  "stroke": "$line",
+                  "strokeWidth": 1.5,
+                  "gap": 10,
+                  "padding": [
+                    0,
+                    16
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "IZWiF",
+                      "name": "Field Value",
+                      "fill": "$ink",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "resilient",
+                      "fontFamily": "Be Vietnam Pro",
+                      "fontSize": 17,
+                      "fontWeight": "500"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "xi7sQ",
+              "name": "Chip",
+              "reusable": true,
+              "height": 40,
+              "fill": "$surface",
+              "cornerRadius": 999,
+              "stroke": "$line",
+              "strokeWidth": 1.5,
+              "gap": 6,
+              "padding": [
+                0,
+                14
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "pWmcP",
+                  "name": "Chip Label",
+                  "fill": "$ink",
+                  "content": "kiên cường",
+                  "fontFamily": "Be Vietnam Pro",
+                  "fontSize": 15,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BbLrJ",
+              "name": "Chip / Selected",
+              "reusable": true,
+              "height": 40,
+              "fill": "$brand",
+              "cornerRadius": 999,
+              "gap": 6,
+              "padding": [
+                0,
+                14
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "rdJ2y",
+                  "name": "Check",
+                  "width": 16,
+                  "height": 16,
+                  "icon": "check",
+                  "library": "lucide",
+                  "fill": "#FFFFFF"
+                },
+                {
+                  "type": "text",
+                  "id": "Sv2KK",
+                  "name": "Chip Label",
+                  "fill": "#FFFFFF",
+                  "content": "đàn hồi",
+                  "fontFamily": "Be Vietnam Pro",
+                  "fontSize": 15,
+                  "fontWeight": "600"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "paper": {
+      "type": "color",
+      "value": "#FBF7F0"
+    },
+    "surface": {
+      "type": "color",
+      "value": "#FFFFFF"
+    },
+    "ink": {
+      "type": "color",
+      "value": "#1C1B33"
+    },
+    "ink-muted": {
+      "type": "color",
+      "value": "#5E5C78"
+    },
+    "line": {
+      "type": "color",
+      "value": "#E9E3D7"
+    },
+    "brand": {
+      "type": "color",
+      "value": "#1E2A78"
+    },
+    "brand-soft": {
+      "type": "color",
+      "value": "#E8EAFB"
+    },
+    "highlight": {
+      "type": "color",
+      "value": "#FFE066"
+    },
+    "stage": {
+      "type": "color",
+      "value": "#151A3F"
+    },
+    "stage-raised": {
+      "type": "color",
+      "value": "#222A5C"
+    },
+    "ans-a": {
+      "type": "color",
+      "value": "#E5484D"
+    },
+    "ans-b": {
+      "type": "color",
+      "value": "#2F6FEB"
+    },
+    "ans-c": {
+      "type": "color",
+      "value": "#7C4DFF"
+    },
+    "ans-d": {
+      "type": "color",
+      "value": "#0E9460"
+    },
+    "success": {
+      "type": "color",
+      "value": "#0E9460"
+    },
+    "success-soft": {
+      "type": "color",
+      "value": "#DDF5EA"
+    },
+    "danger": {
+      "type": "color",
+      "value": "#D93B3F"
+    },
+    "danger-soft": {
+      "type": "color",
+      "value": "#FDE6E6"
+    },
+    "warning-soft": {
+      "type": "color",
+      "value": "#FFF3CC"
+    },
+    "font": {
+      "type": "string",
+      "value": "Be Vietnam Pro"
+    },
+    "r-sm": {
+      "type": "number",
+      "value": 10
+    },
+    "r-md": {
+      "type": "number",
+      "value": 14
+    },
+    "r-lg": {
+      "type": "number",
+      "value": 20
+    },
+    "s-xs": {
+      "type": "number",
+      "value": 4
+    },
+    "s-sm": {
+      "type": "number",
+      "value": 8
+    },
+    "s-md": {
+      "type": "number",
+      "value": 12
+    },
+    "s-lg": {
+      "type": "number",
+      "value": 16
+    },
+    "s-xl": {
+      "type": "number",
+      "value": 20
+    },
+    "s-2xl": {
+      "type": "number",
+      "value": 24
+    },
+    "s-3xl": {
+      "type": "number",
+      "value": 32
+    }
+  },
+  "fileToken": "45982290-c46f-4e8f-b6e2-79ad8a6e0286"
+}
