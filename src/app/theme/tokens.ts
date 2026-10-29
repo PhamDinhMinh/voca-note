@@ -7,7 +7,7 @@ export const colors = {
   surface: '#FFFFFF',
   ink: '#1C1B33',
   inkMuted: '#5E5C78',
-  inkFaint: '#8A88A0',
+  inkFaint: '#6B6984',
   line: '#E9E3D7',
   brand: '#1E2A78',
   brandPressed: '#151E5C',
@@ -17,9 +17,9 @@ export const colors = {
   stageRaised: '#222A5C',
   stageText: '#F4F3FF',
   stageMuted: '#A9ACD6',
-  success: '#0E9460',
+  success: '#0A7A4F',
   successSoft: '#DDF5EA',
-  danger: '#D93B3F',
+  danger: '#C0303A',
   dangerSoft: '#FDE6E6',
   warning: '#8A5A00',
   warningSoft: '#FFF3CC',
@@ -27,8 +27,8 @@ export const colors = {
   scrim: 'rgba(12, 14, 36, 0.97)',
 } as const;
 
-/** Answer tile colours. White text on each meets 3:1 for large bold text. */
-export const answerColors = ['#E5484D', '#2F6FEB', '#7C4DFF', '#0E9460'] as const;
+/** Answer tile colours. White text on each meets WCAG AA (4.5:1). */
+export const answerColors = ['#D93B42', '#2F6FEB', '#7C4DFF', '#0A8455'] as const;
 export const answerLetters = ['A', 'B', 'C', 'D'] as const;
 
 export const spacing = {

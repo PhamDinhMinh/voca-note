@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.md,
     minHeight: 220,
-    maxHeight: 440,
+    maxHeight: 520,
   },
   gridRow: {
     flex: 1,

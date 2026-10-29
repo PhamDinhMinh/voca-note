@@ -32,7 +32,7 @@ export function RootNavigator() {
         initialRouteName="Library"
         screenOptions={{
           headerShown: false,
-          orientation: 'portrait',
+          orientation: 'portrait_up',
           contentStyle: { backgroundColor: colors.paper },
         }}
       >
