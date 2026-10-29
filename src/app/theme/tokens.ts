@@ -24,7 +24,7 @@ export const colors = {
   warning: '#8A5A00',
   warningSoft: '#FFF3CC',
   white: '#FFFFFF',
-  scrim: 'rgba(12, 14, 36, 0.72)',
+  scrim: 'rgba(12, 14, 36, 0.97)',
 } as const;
 
 /** Answer tile colours. White text on each meets 3:1 for large bold text. */

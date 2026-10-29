@@ -5,7 +5,7 @@ import { colors, radii, spacing } from '../../app/theme/tokens';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'onStage';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'stageGhost';
 
 export interface ButtonProps {
   label: string;
@@ -28,7 +28,7 @@ const variantStyles: Record<
   secondary: { background: colors.surface, foreground: colors.brand, border: colors.line },
   danger: { background: colors.dangerSoft, foreground: colors.danger },
   ghost: { background: 'transparent', foreground: colors.brand },
-  onStage: { background: colors.highlight, foreground: colors.ink },
+  stageGhost: { background: 'transparent', foreground: colors.stageText },
 };
 
 export function Button({

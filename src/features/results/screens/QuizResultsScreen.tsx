@@ -5,7 +5,7 @@ import type { RootScreenProps } from '../../../app/navigation/types';
 
 export function QuizResultsScreen({ navigation }: RootScreenProps<'QuizResults'>) {
   return (
-    <Screen>
+    <Screen testID="quiz-results-screen">
       <ScreenHeader title="Results" onBack={() => navigation.goBack()} />
     </Screen>
   );
