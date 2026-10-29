@@ -277,6 +277,186 @@
           ]
         }
       ]
+    },
+    {
+      "type": "frame",
+      "id": "o6LS1R",
+      "x": 0,
+      "y": 420,
+      "name": "Screen / 01 Library",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/01-library.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "gCYpe",
+      "x": 420,
+      "y": 420,
+      "name": "Screen / 02 Add Word",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/02-add-word.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "VxsyA",
+      "x": 840,
+      "y": 420,
+      "name": "Screen / 03 Add Word / No translation",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/03-add-word-no-translation.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "Pi7bE",
+      "x": 1260,
+      "y": 420,
+      "name": "Screen / 04 Edit Word",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/04-edit-word.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "i4Uvm",
+      "x": 1680,
+      "y": 420,
+      "name": "Screen / 05 Quiz Setup",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/05-quiz-setup.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "QMB0l",
+      "x": 2100,
+      "y": 420,
+      "name": "Screen / 06 Quiz / Question",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/06-quiz-question.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "RJFz9",
+      "x": 2520,
+      "y": 420,
+      "name": "Screen / 07 Quiz / Feedback",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/07-quiz-feedback.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "TVS2w",
+      "x": 2940,
+      "y": 420,
+      "name": "Screen / 08 Results",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/08-results.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "FLAm4",
+      "x": 3360,
+      "y": 420,
+      "name": "Screen / 09 Review",
+      "clip": true,
+      "width": 360,
+      "height": 640,
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "screens/09-review.png",
+        "mode": "fill"
+      },
+      "cornerRadius": 24,
+      "stroke": "#E9E3D7",
+      "strokeWidth": 1,
+      "layout": "none"
     }
   ],
   "variables": {
