@@ -14,6 +14,8 @@ import { Button } from '../../../shared/components/Button';
 import { Screen } from '../../../shared/components/Screen';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { ModeOption } from '../components/ModeOption';
+import { RecentResults } from '../../results/components/RecentResults';
+import type { QuizSessionSummary } from '../../../data/repositories/QuizHistoryRepository';
 import { toQuizItems } from '../quizVocabulary';
 
 const MODES: Array<{ mode: QuizMode; title: string; description: string; icon: typeof Languages }> =
@@ -39,10 +41,11 @@ type Availability =
   | { status: 'error' };
 
 export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
-  const { vocabulary } = useServices();
+  const { vocabulary, quizHistory } = useServices();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<QuizMode>('en_to_vi');
   const [availability, setAvailability] = useState<Availability>({ status: 'loading' });
+  const [recent, setRecent] = useState<QuizSessionSummary[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -61,10 +64,15 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
           });
         })
         .catch(() => active && setAvailability({ status: 'error' }));
+      quizHistory
+        .listRecent(5)
+        .then(sessions => active && setRecent(sessions))
+        // History is a nice-to-have here; the quiz still works without it.
+        .catch(() => {});
       return () => {
         active = false;
       };
-    }, [vocabulary]),
+    }, [vocabulary, quizHistory]),
   );
 
   const playable = availability.status === 'ready' && availability.questionCount > 0;
@@ -158,6 +166,8 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
         <AppText variant="caption" color={colors.inkMuted}>
           Answer fast: a correct answer earns 500–1000 points depending on how much time is left.
         </AppText>
+
+        <RecentResults sessions={recent} />
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <Button
