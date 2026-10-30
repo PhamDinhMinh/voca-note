@@ -18,7 +18,8 @@ optional dictionary lookup.
   [Free Dictionary API](https://freedictionaryapi.com/) for Vietnamese
   translations, pronunciation and English definitions. Suggestions are only
   saved after you confirm them, and you can always type your own meaning.
-- **Solo quiz** — 10 questions, 15 seconds each, 4 choices in a 2×2 grid.
+- **Solo quiz** — 10 or 20 questions, or any length from 1 to 100 (capped at
+  the words in the notebook), 15 seconds each, 4 choices in a 2×2 grid.
   Modes: English → Vietnamese, Vietnamese → English, or mixed.
 - **Speed scoring** — `points = round(500 + 500 × remainingTime / totalTime)`
   for a correct answer (max 1000); wrong answers and timeouts score 0.

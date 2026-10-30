@@ -6,7 +6,8 @@ export type RootStackParamList = {
   AddWord: undefined;
   EditWord: { wordId: string };
   QuizSetup: undefined;
-  QuizPlay: { mode: QuizMode };
+  /** `questionCount` is an upper bound; short notebooks get fewer questions. */
+  QuizPlay: { mode: QuizMode; questionCount: number };
   QuizResults: { result: QuizResult; saved: boolean };
   Review: { answers: QuizAnswer[] };
 };

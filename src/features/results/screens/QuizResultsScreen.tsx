@@ -114,7 +114,12 @@ export function QuizResultsScreen({ navigation, route }: RootScreenProps<'QuizRe
           <Button
             label="Play again"
             icon={RotateCcw}
-            onPress={() => navigation.replace('QuizPlay', { mode: result.mode })}
+            onPress={() =>
+              navigation.replace('QuizPlay', {
+                mode: result.mode,
+                questionCount: result.questionCount,
+              })
+            }
             style={styles.flex}
             testID="results-play-again"
           />

@@ -27,6 +27,24 @@ export const DEFAULT_QUIZ_CONFIG: Omit<QuizConfig, 'mode'> = {
   timeLimitMs: 15_000,
 };
 
+/** Round lengths offered as one-tap choices; players can also type their own. */
+export const QUESTION_COUNT_PRESETS = [10, 20] as const;
+export const MIN_QUESTION_COUNT = 1;
+export const MAX_QUESTION_COUNT = 100;
+
+/**
+ * Parses a typed round length. Returns null unless it is a whole number within
+ * MIN_QUESTION_COUNT..MAX_QUESTION_COUNT.
+ */
+export function parseQuestionCount(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const value = Number(trimmed);
+  return value >= MIN_QUESTION_COUNT && value <= MAX_QUESTION_COUNT ? value : null;
+}
+
 export interface QuizQuestion {
   id: string;
   wordId: string;

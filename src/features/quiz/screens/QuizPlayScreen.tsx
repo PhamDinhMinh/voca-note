@@ -191,7 +191,7 @@ function QuizGame({ mode, questions, onFinished, onQuit }: GameProps) {
 
 export function QuizPlayScreen({ navigation, route }: RootScreenProps<'QuizPlay'>) {
   const { vocabulary, quizHistory } = useServices();
-  const { mode } = route.params;
+  const { mode, questionCount } = route.params;
   const [setup, setSetup] = useState<SetupState>({ status: 'loading' });
   const [finishing, setFinishing] = useState(false);
   const [outcome, setOutcome] = useState<{ result: QuizResult; saved: boolean } | null>(null);
@@ -204,7 +204,11 @@ export function QuizPlayScreen({ navigation, route }: RootScreenProps<'QuizPlay'
         if (!active) {
           return;
         }
-        const generated = generateQuiz(toQuizItems(words), { ...DEFAULT_QUIZ_CONFIG, mode });
+        const generated = generateQuiz(toQuizItems(words), {
+          ...DEFAULT_QUIZ_CONFIG,
+          mode,
+          questionCount,
+        });
         setSetup(
           generated.ok && generated.questions.length > 0
             ? { status: 'ready', questions: generated.questions }
@@ -215,7 +219,7 @@ export function QuizPlayScreen({ navigation, route }: RootScreenProps<'QuizPlay'
     return () => {
       active = false;
     };
-  }, [vocabulary, mode]);
+  }, [vocabulary, mode, questionCount]);
 
   // Confirm before abandoning a quiz in progress (back button, gestures, quit).
   usePreventRemove(setup.status === 'ready' && !finishing, ({ data }) => {

@@ -7,12 +7,21 @@ import type { RootScreenProps } from '../../../app/navigation/types';
 import { useServices } from '../../../app/services';
 import { colors, radii, spacing } from '../../../app/theme/tokens';
 import { countDistinctMeanings, playableQuestionCount } from '../../../domain/quiz/generateQuiz';
-import { DEFAULT_QUIZ_CONFIG, QuizMode } from '../../../domain/quiz/types';
+import {
+  DEFAULT_QUIZ_CONFIG,
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
+  parseQuestionCount,
+  QUESTION_COUNT_PRESETS,
+  QuizMode,
+} from '../../../domain/quiz/types';
 import { AppText } from '../../../shared/components/AppText';
 import { Banner } from '../../../shared/components/Banner';
 import { Button } from '../../../shared/components/Button';
+import { Chip } from '../../../shared/components/Chip';
 import { Screen } from '../../../shared/components/Screen';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
+import { TextField } from '../../../shared/components/TextField';
 import { ModeOption } from '../components/ModeOption';
 import { RecentResults } from '../../results/components/RecentResults';
 import type { QuizSessionSummary } from '../../../data/repositories/QuizHistoryRepository';
@@ -37,13 +46,18 @@ const MODES: Array<{ mode: QuizMode; title: string; description: string; icon: t
 
 type Availability =
   | { status: 'loading' }
-  | { status: 'ready'; questionCount: number; distinctMeanings: number }
+  /** `maxQuestions` is the longest round the notebook can fill. */
+  | { status: 'ready'; maxQuestions: number; distinctMeanings: number }
   | { status: 'error' };
+
+type CountChoice = (typeof QUESTION_COUNT_PRESETS)[number] | 'custom';
 
 export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
   const { vocabulary, quizHistory } = useServices();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<QuizMode>('en_to_vi');
+  const [countChoice, setCountChoice] = useState<CountChoice>(QUESTION_COUNT_PRESETS[0]);
+  const [customCount, setCustomCount] = useState('');
   const [availability, setAvailability] = useState<Availability>({ status: 'loading' });
   const [recent, setRecent] = useState<QuizSessionSummary[]>([]);
 
@@ -59,7 +73,10 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
           const items = toQuizItems(words);
           setAvailability({
             status: 'ready',
-            questionCount: playableQuestionCount(items, DEFAULT_QUIZ_CONFIG),
+            maxQuestions: playableQuestionCount(items, {
+              ...DEFAULT_QUIZ_CONFIG,
+              questionCount: Infinity,
+            }),
             distinctMeanings: countDistinctMeanings(items),
           });
         })
@@ -75,7 +92,16 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
     }, [vocabulary, quizHistory]),
   );
 
-  const playable = availability.status === 'ready' && availability.questionCount > 0;
+  const requestedCount = countChoice === 'custom' ? parseQuestionCount(customCount) : countChoice;
+  const customError =
+    countChoice === 'custom' && customCount.trim() !== '' && requestedCount === null
+      ? `Enter a whole number from ${MIN_QUESTION_COUNT} to ${MAX_QUESTION_COUNT}.`
+      : null;
+  const playable = availability.status === 'ready' && availability.maxQuestions > 0;
+  const roundLength =
+    availability.status === 'ready' && requestedCount !== null
+      ? Math.min(requestedCount, availability.maxQuestions)
+      : null;
   const seconds = DEFAULT_QUIZ_CONFIG.timeLimitMs / 1000;
 
   const renderAvailability = () => {
@@ -87,7 +113,7 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
         <Banner tone="error" title="Couldn't load your words" message="Please go back and try again." />
       );
     }
-    if (availability.questionCount === 0) {
+    if (availability.maxQuestions === 0) {
       const missing = DEFAULT_QUIZ_CONFIG.optionCount - availability.distinctMeanings;
       return (
         <Banner
@@ -111,7 +137,9 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
     return (
       <View style={styles.summary} testID="quiz-summary">
         <View style={styles.stat}>
-          <AppText variant="title">{availability.questionCount}</AppText>
+          <AppText variant="title" testID="quiz-question-total">
+            {roundLength ?? '–'}
+          </AppText>
           <AppText variant="caption" color={colors.inkMuted}>
             questions
           </AppText>
@@ -141,12 +169,48 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
         {renderAvailability()}
         {availability.status === 'ready' &&
         playable &&
-        availability.questionCount < DEFAULT_QUIZ_CONFIG.questionCount ? (
+        requestedCount !== null &&
+        requestedCount > availability.maxQuestions ? (
           <AppText variant="caption" color={colors.inkMuted} testID="quiz-short-round">
-            Your notebook has enough for {availability.questionCount} questions. Add more words
-            for a full {DEFAULT_QUIZ_CONFIG.questionCount}-question round.
+            Your notebook has enough for {availability.maxQuestions} questions. Add more words
+            for a full {requestedCount}-question round.
           </AppText>
         ) : null}
+
+        <View style={styles.section}>
+          <AppText variant="heading">Number of questions</AppText>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {QUESTION_COUNT_PRESETS.map(count => (
+              <Chip
+                key={count}
+                label={String(count)}
+                selected={countChoice === count}
+                onPress={() => setCountChoice(count)}
+                testID={`count-${count}`}
+              />
+            ))}
+            <Chip
+              label="Custom"
+              selected={countChoice === 'custom'}
+              onPress={() => setCountChoice('custom')}
+              testID="count-custom"
+            />
+          </View>
+          {countChoice === 'custom' ? (
+            <TextField
+              value={customCount}
+              onChangeText={setCustomCount}
+              placeholder={`${MIN_QUESTION_COUNT}–${MAX_QUESTION_COUNT}`}
+              accessibilityLabel="Number of questions"
+              keyboardType="number-pad"
+              returnKeyType="done"
+              maxLength={3}
+              autoFocus
+              error={customError}
+              testID="count-custom-input"
+            />
+          ) : null}
+        </View>
 
         <View style={styles.section} accessibilityRole="radiogroup">
           <AppText variant="heading">Question type</AppText>
@@ -173,8 +237,11 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
         <Button
           label="Start quiz"
           icon={Play}
-          disabled={!playable}
-          onPress={() => navigation.navigate('QuizPlay', { mode })}
+          disabled={!playable || requestedCount === null}
+          onPress={() =>
+            requestedCount !== null &&
+            navigation.navigate('QuizPlay', { mode, questionCount: requestedCount })
+          }
           testID="quiz-start"
         />
       </View>
@@ -207,6 +274,11 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
   inlineAction: {
     alignSelf: 'flex-start',

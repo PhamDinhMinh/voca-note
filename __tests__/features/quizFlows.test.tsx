@@ -84,6 +84,40 @@ describe('quiz setup', () => {
     expect(await screen.findByTestId('quiz-short-round')).toBeTruthy();
     expect(screen.getByTestId('quiz-start')).toBeEnabled();
   });
+
+  it('caps a 20-question round at the words available', async () => {
+    const services = await createTestServices(SEED);
+    await render(<App createServices={async () => services} />);
+    await screen.findByTestId('library-screen');
+    await fireEvent.press(screen.getByTestId('library-quiz'));
+    await screen.findByTestId('quiz-summary');
+    expect(screen.getByTestId('quiz-question-total')).toHaveTextContent('10');
+    expect(screen.queryByTestId('quiz-short-round')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('count-20'));
+    expect(screen.getByTestId('quiz-question-total')).toHaveTextContent('11');
+    expect(screen.getByText(/Add more words for a full 20-question round/)).toBeTruthy();
+  });
+
+  it('plays a round of a custom length', async () => {
+    const services = await createTestServices(SEED);
+    await render(<App createServices={async () => services} />);
+    await screen.findByTestId('library-screen');
+    await fireEvent.press(screen.getByTestId('library-quiz'));
+    await screen.findByTestId('quiz-summary');
+    await fireEvent.press(screen.getByTestId('count-custom'));
+    expect(screen.getByTestId('quiz-start')).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByTestId('count-custom-input'), '0');
+    expect(screen.getByText('Enter a whole number from 1 to 100.')).toBeTruthy();
+    expect(screen.getByTestId('quiz-start')).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByTestId('count-custom-input'), '3');
+    expect(screen.getByTestId('quiz-question-total')).toHaveTextContent('3');
+    await fireEvent.press(screen.getByTestId('quiz-start'));
+    await screen.findByTestId('quiz-prompt');
+    expect(screen.getByTestId('quiz-progress')).toHaveTextContent('Question 1 of 3');
+  });
 });
 
 describe('quiz gameplay', () => {

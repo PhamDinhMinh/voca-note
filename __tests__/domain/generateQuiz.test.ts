@@ -5,7 +5,12 @@ import {
   playableQuestionCount,
 } from '../../src/domain/quiz/generateQuiz';
 import { createSeededRandom } from '../../src/domain/quiz/random';
-import { DEFAULT_QUIZ_CONFIG, QuizMode, QuizVocabularyItem } from '../../src/domain/quiz/types';
+import {
+  DEFAULT_QUIZ_CONFIG,
+  parseQuestionCount,
+  QuizMode,
+  QuizVocabularyItem,
+} from '../../src/domain/quiz/types';
 
 const VOCAB: QuizVocabularyItem[] = [
   ['house', 'ngôi nhà'],
@@ -174,5 +179,19 @@ describe('isUnambiguous', () => {
         VOCAB,
       ),
     ).toBe(false);
+  });
+});
+
+describe('parseQuestionCount', () => {
+  it('accepts whole numbers from 1 to 100', () => {
+    expect(parseQuestionCount('1')).toBe(1);
+    expect(parseQuestionCount(' 25 ')).toBe(25);
+    expect(parseQuestionCount('100')).toBe(100);
+  });
+
+  it('rejects empty, out-of-range and non-integer input', () => {
+    for (const text of ['', '0', '101', '-5', '2.5', '1e2', 'ten']) {
+      expect(parseQuestionCount(text)).toBeNull();
+    }
   });
 });
