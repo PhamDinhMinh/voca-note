@@ -19,7 +19,12 @@ describe('runMigrations', () => {
     const db = createBetterSqliteDatabase();
     expect(await getSchemaVersion(db)).toBe(0);
     expect(await runMigrations(db)).toBe(LATEST_SCHEMA_VERSION);
-    expect(await tableNames(db)).toEqual(['quiz_answers', 'quiz_sessions', 'words']);
+    expect(await tableNames(db)).toEqual([
+      'deleted_words',
+      'quiz_answers',
+      'quiz_sessions',
+      'words',
+    ]);
     const { rows } = await db.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'");
     expect(rows.map(r => r.name)).toEqual(
       expect.arrayContaining(['idx_words_normalized_word', 'idx_quiz_answers_session_id']),
@@ -50,6 +55,19 @@ describe('runMigrations', () => {
     expect(await tableNames(db)).toContain('extra');
     const { rows } = await db.execute('SELECT word FROM words');
     expect(rows).toEqual([{ word: 'cat' }]);
+    db.close();
+  });
+
+  it('marks notebooks from before cloud backup as not yet uploaded', async () => {
+    const db = createBetterSqliteDatabase();
+    await runMigrations(db, MIGRATIONS.slice(0, 1));
+    await db.execute(
+      `INSERT INTO words (id, word, normalized_word, meaning, phonetic, verification_status, created_at, updated_at)
+       VALUES ('1', 'cat', 'cat', 'con mèo', NULL, 'unverified', 'a', 'a')`,
+    );
+    expect(await runMigrations(db)).toBe(2);
+    const { rows } = await db.execute('SELECT word, synced FROM words');
+    expect(rows).toEqual([{ word: 'cat', synced: 0 }]);
     db.close();
   });
 

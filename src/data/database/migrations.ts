@@ -57,6 +57,20 @@ export const MIGRATIONS: Migration[] = [
       'CREATE INDEX idx_quiz_answers_word_id ON quiz_answers (word_id)',
     ],
   },
+  {
+    // Cloud backup: `synced = 0` marks rows not yet uploaded (everything that
+    // existed before this migration included); deleted_words remembers
+    // deletions until the server has applied them.
+    version: 2,
+    statements: [
+      'ALTER TABLE words ADD COLUMN synced INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE quiz_sessions ADD COLUMN synced INTEGER NOT NULL DEFAULT 0',
+      `CREATE TABLE deleted_words (
+        id TEXT PRIMARY KEY NOT NULL,
+        deleted_at TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

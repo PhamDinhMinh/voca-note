@@ -142,6 +142,14 @@ describe('SqliteVocabularyRepository', () => {
     expect(await repo.list()).toEqual([]);
   });
 
+  it('remembers deletions for the cloud backup, but not of unknown ids', async () => {
+    const saved = await repo.add({ word: 'cat', meaning: 'con mèo', verificationStatus: 'unverified' });
+    await repo.remove(saved.id);
+    await repo.remove('missing');
+    const { rows } = await db.execute('SELECT id FROM deleted_words');
+    expect(rows).toEqual([{ id: saved.id }]);
+  });
+
   it('treats SQL-looking input as plain data', async () => {
     const saved = await repo.add({
       word: "o'clock",

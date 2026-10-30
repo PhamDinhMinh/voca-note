@@ -166,7 +166,7 @@ export class SqliteVocabularyRepository implements VocabularyRepository {
     try {
       await this.db.execute(
         `UPDATE words SET word = ?, normalized_word = ?, meaning = ?, phonetic = ?,
-           verification_status = ?, updated_at = ? WHERE id = ?`,
+           verification_status = ?, updated_at = ?, synced = 0 WHERE id = ?`,
         [
           updated.word,
           updated.normalizedWord,
@@ -188,6 +188,15 @@ export class SqliteVocabularyRepository implements VocabularyRepository {
   }
 
   async remove(id: string): Promise<void> {
-    await this.db.execute('DELETE FROM words WHERE id = ?', [id]);
+    await this.db.transaction(async tx => {
+      const { rowsAffected } = await tx.execute('DELETE FROM words WHERE id = ?', [id]);
+      if (rowsAffected > 0) {
+        // Remembered until the cloud backup has deleted it too.
+        await tx.execute('INSERT OR REPLACE INTO deleted_words (id, deleted_at) VALUES (?, ?)', [
+          id,
+          this.now().toISOString(),
+        ]);
+      }
+    });
   }
 }

@@ -1,24 +1,76 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DatabaseZap } from 'lucide-react-native';
+import DeviceInfo from 'react-native-device-info';
 import { RootNavigator } from './navigation/RootNavigator';
 import { AppServices, ServicesProvider } from './services';
+import { isSyncConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from './syncConfig';
 import { colors, spacing } from './theme/tokens';
 import { openAppDatabase } from '../data/database/opSqliteDatabase';
 import { SqliteVocabularyRepository } from '../data/repositories/VocabularyRepository';
 import { SqliteQuizHistoryRepository } from '../data/repositories/QuizHistoryRepository';
 import { FreeDictionaryClient } from '../data/dictionary/freeDictionaryClient';
+import { SupabaseSyncApi } from '../data/sync/supabaseSyncApi';
+import { SyncEngine } from '../data/sync/SyncEngine';
+import { SyncScheduler } from '../data/sync/SyncScheduler';
+import {
+  SyncedQuizHistoryRepository,
+  SyncedVocabularyRepository,
+} from '../data/sync/syncedRepositories';
 import { AppText } from '../shared/components/AppText';
 import { Button } from '../shared/components/Button';
 import { EmptyState } from '../shared/components/EmptyState';
 
+/** How long a fresh install waits for its backup before opening empty. */
+const RESTORE_TIMEOUT_MS = 10_000;
+
+function logSyncError(error: unknown) {
+  if (__DEV__) {
+    console.warn('[sync]', error);
+  }
+}
+
 async function createDefaultServices(): Promise<AppServices> {
   const db = await openAppDatabase();
-  return {
+  const local = {
     vocabulary: new SqliteVocabularyRepository(db),
     quizHistory: new SqliteQuizHistoryRepository(db),
     dictionary: new FreeDictionaryClient(),
+  };
+  if (!isSyncConfigured) {
+    return local;
+  }
+
+  // Survives reinstalls: Keychain-backed UID on iOS, ANDROID_ID on Android.
+  const deviceId = await DeviceInfo.getUniqueId();
+  const engine = new SyncEngine(
+    db,
+    new SupabaseSyncApi({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, deviceId }),
+  );
+  const scheduler = new SyncScheduler(engine, logSyncError);
+
+  const fresh = await engine.isLocalEmpty();
+  const firstSync = scheduler.syncNow();
+  if (fresh) {
+    // Likely a reinstall: give the backup a moment to come back before the
+    // library opens, but never block an offline launch for long.
+    await Promise.race([
+      firstSync,
+      new Promise(resolve => setTimeout(resolve, RESTORE_TIMEOUT_MS)),
+    ]);
+  }
+  AppState.addEventListener('change', state => {
+    if (state === 'active') {
+      scheduler.syncNow();
+    }
+  });
+
+  const onWrite = () => scheduler.requestPush();
+  return {
+    ...local,
+    vocabulary: new SyncedVocabularyRepository(local.vocabulary, onWrite),
+    quizHistory: new SyncedQuizHistoryRepository(local.quizHistory, onWrite),
   };
 }
 

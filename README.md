@@ -7,7 +7,8 @@ optional dictionary lookup.
 
 - **Platforms:** Android and iOS, portrait only
 - **Stack:** React Native 0.88 · TypeScript · SQLite (op-sqlite) · React Navigation
-- **Backend / accounts:** none — everything stays on the device
+- **Backend / accounts:** no accounts; an optional Supabase backup keyed by
+  device ID restores words and quiz history after a reinstall
 
 ## Features (V1)
 
@@ -91,6 +92,7 @@ src/
     database/     SqlDatabase interface, migrations, op-sqlite adapter
     repositories/ Vocabulary and quiz-history repositories
     dictionary/   Free Dictionary API client and defensive parser
+    sync/         Supabase backup: API client, sync engine, scheduler
   features/       Screens, components and hooks per feature
     vocabulary/   Library, Add Word, Edit Word
     quiz/         Quiz Setup, Quiz Play
@@ -98,6 +100,7 @@ src/
   shared/         Reusable UI components, hooks, utilities
   test-utils/     better-sqlite3 adapter and test service factory
 __tests__/        Jest suites (domain, data, features)
+supabase/         SQL migrations for the cloud backup
 design/           Pencil design file (tokens, components, screen board, app icon)
   screens/        Captures of every V1 screen, shown on the Pencil board
 ```
@@ -118,17 +121,58 @@ SQLite schema, versioned with `PRAGMA user_version` (`src/data/database/migratio
   selected and correct answers, correctness, response time and points.
   `session_id` cascades on delete; `word_id` becomes `NULL` when the word is
   deleted, so history stays readable after edits or deletions.
+- **deleted_words** — ids of deleted words the backup has not removed yet.
+  `words.synced` and `quiz_sessions.synced` are `0` until a row is uploaded.
 
 ## Quiz rules
 
-- Up to 10 questions, each about a different word, chosen at random.
+- 10, 20 or a custom number of questions (1–100), each about a different word,
+  chosen at random.
 - A quiz needs at least 4 words with **different meanings**; distractors never
   share the target's meaning, so every question has exactly one correct
-  answer. With fewer than 10 words the round is shorter.
+  answer. When the notebook has fewer words than requested the round is
+  shorter.
 - The timer is computed from elapsed time on a monotonic clock. Answers at or
   after the 15 s deadline count as timeouts, and repeated taps are ignored.
 - Leaving the app pauses the timer; the question stays hidden until the player
   taps **Resume**.
+
+## Cloud backup
+
+Words and quiz history are backed up to [Supabase](https://supabase.com/) so a
+reinstalled app can get them back. There are no accounts: data is keyed by a
+device ID that survives reinstalling the app — a UID kept in the iOS Keychain,
+or `ANDROID_ID` on Android (both via `react-native-device-info`).
+
+**Setup**
+
+1. Create a Supabase project.
+2. Run `supabase/migrations/20261030000000_device_sync.sql` in the SQL editor
+   (or `supabase db push` with the Supabase CLI).
+3. Copy the project URL and the anon key from *Project Settings → API* into
+   `src/app/syncConfig.ts`. With either value empty the app stays offline-only.
+
+**How it works**
+
+- SQLite remains the source of truth and the app works fully offline.
+- After each add, edit, delete or finished quiz, changes are pushed within
+  two seconds. On launch and whenever the app returns to the foreground it
+  pushes, then pulls the device's backup and merges it: missing words and
+  quizzes are added, newer server copies replace synced rows, and unsynced
+  local edits always win.
+- A fresh install with an empty notebook waits up to 10 seconds for the
+  restore before opening the library.
+- The tables have row-level security with no policies, so clients cannot
+  read them directly. All access goes through the `sync_*` functions, which
+  only touch the rows of the device ID passed in.
+
+**Limits**
+
+- The device ID is the only credential, so anyone who knows it could read or
+  change that device's backup.
+- A new phone, a factory reset or erasing the iPhone produces a new device ID,
+  so that backup is not restored. Moving data between devices would need
+  accounts.
 
 ## Dictionary integration
 
