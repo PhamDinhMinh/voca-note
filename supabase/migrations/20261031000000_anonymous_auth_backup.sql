@@ -1,35 +1,30 @@
 -- VocaNote V1.1 cloud backup: Supabase Anonymous Auth + recovery codes.
 --
--- Replaces the device-ID backup from 20261030000000_device_sync.sql, which
--- trusted a client-supplied device ID as its only credential. That version
--- never shipped with a configured project, so its tables are expected to be
--- empty; this migration refuses to run if they are not.
---
 -- Model
 -- - Every install signs in anonymously and owns its rows through
 --   user_id = auth.uid(). Row-level security enforces that on every table.
 -- - Sync functions run as the caller (security invoker), so RLS applies to
 --   them as well.
 -- - A recovery code is the only way to reach a backup from another install.
---   The server stores a SHA-256 hash of it; redeeming it moves the old
---   account's rows to the caller and hands the code over to the caller.
+--   The server stores a SHA-256 hash of it. Redeeming it moves the old
+--   account's rows to the caller, hands the code over and retires the old
+--   account, so the install that used to own the backup can no longer read
+--   or write it (it is told "account_transferred" instead).
+--
+-- An earlier draft keyed backups by a client-supplied device ID. It was never
+-- deployed to a hosted project; the block below only cleans up local
+-- databases that ran it, and refuses to drop its tables if they hold data.
 --
 -- Timestamps travel as ISO-8601 UTC strings with milliseconds, matching the
 -- app's Date.prototype.toISOString().
 
--- ---------------------------------------------------------------------------
--- Retire the device-ID backup
--- ---------------------------------------------------------------------------
-
 do $$
 begin
-  if to_regclass('public.words') is not null
-     and exists (
-       select 1 from information_schema.columns
-        where table_schema = 'public' and table_name = 'words' and column_name = 'device_id'
-     ) then
-    if exists (select 1 from public.words)
-       or exists (select 1 from public.quiz_sessions) then
+  if exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'words' and column_name = 'device_id'
+  ) then
+    if exists (select 1 from public.words) or exists (select 1 from public.quiz_sessions) then
       raise exception 'device-ID backup tables contain data; migrate them before applying this migration';
     end if;
     drop table public.quiz_answers;
@@ -48,11 +43,6 @@ drop function if exists private.require_device_id(text);
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 create extension if not exists pgcrypto with schema extensions;
-
-create or replace function private.iso(ts timestamptz) returns text
-language sql immutable set search_path = '' as $$
-  select to_char(ts at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
-$$;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -91,9 +81,9 @@ create table public.quiz_answers (
   word_id uuid,
   question_index integer not null check (question_index >= 0),
   question_type text not null check (question_type in ('en_to_vi', 'vi_to_en')),
-  prompt text not null,
-  selected_answer text,
-  correct_answer text not null,
+  prompt text not null check (length(prompt) <= 1000),
+  selected_answer text check (length(selected_answer) <= 1000),
+  correct_answer text not null check (length(correct_answer) <= 1000),
   is_correct boolean not null,
   response_time_ms integer not null check (response_time_ms >= 0),
   points integer not null check (points >= 0),
@@ -123,8 +113,60 @@ create table private.recovery_attempts (
 
 create index recovery_attempts_user_idx on private.recovery_attempts (user_id, attempted_at);
 
+-- Accounts whose backup was moved to another install with the recovery code.
+create table private.transferred_accounts (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  transferred_to uuid not null,
+  transferred_at timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------------
--- Row-level security: each signed-in user (anonymous or not) sees only their rows
+-- Identity helpers
+-- ---------------------------------------------------------------------------
+
+-- The caller's id, or null when signed out or retired by a recovery transfer.
+-- Security definer only to read private.transferred_accounts.
+create function private.active_uid() returns uuid
+language sql stable security definer set search_path = '' as $$
+  select auth.uid()
+   where not exists (
+     select 1 from private.transferred_accounts t where t.user_id = auth.uid()
+   )
+$$;
+
+-- The caller's id for the sync and recovery functions; raises instead of
+-- returning null so the app can tell "signed out" from "backup moved away".
+create function private.require_user() returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_signed_in' using errcode = '42501';
+  end if;
+  if exists (select 1 from private.transferred_accounts t where t.user_id = v_uid) then
+    raise exception 'account_transferred' using errcode = 'P0001';
+  end if;
+  return v_uid;
+end;
+$$;
+
+create function private.require_batch(p_items jsonb, p_max integer) returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > p_max then
+    raise exception 'batch_too_large' using errcode = '22023';
+  end if;
+end;
+$$;
+
+create function private.iso(ts timestamptz) returns text
+language sql immutable set search_path = '' as $$
+  select to_char(ts at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Row-level security: each active signed-in user sees only their own rows
 -- ---------------------------------------------------------------------------
 
 alter table public.words enable row level security;
@@ -137,34 +179,22 @@ grant select, insert, delete on public.quiz_sessions, public.quiz_answers to aut
 
 create policy "Own words" on public.words
   for all to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select private.active_uid()))
+  with check (user_id = (select private.active_uid()));
 
 create policy "Own quiz sessions" on public.quiz_sessions
   for all to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select private.active_uid()))
+  with check (user_id = (select private.active_uid()));
 
 create policy "Own quiz answers" on public.quiz_answers
   for all to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select private.active_uid()))
+  with check (user_id = (select private.active_uid()));
 
 -- ---------------------------------------------------------------------------
 -- Sync functions (security invoker: RLS applies)
 -- ---------------------------------------------------------------------------
-
-create function private.require_user() returns uuid
-language plpgsql stable set search_path = '' as $$
-declare
-  v_uid uuid := auth.uid();
-begin
-  if v_uid is null then
-    raise exception 'not signed in' using errcode = '42501';
-  end if;
-  return v_uid;
-end;
-$$;
 
 -- Upserts words; an older copy never overwrites a newer one.
 create function public.sync_push_words(p_words jsonb) returns void
@@ -172,6 +202,7 @@ language plpgsql security invoker set search_path = '' as $$
 declare
   v_uid uuid := private.require_user();
 begin
+  perform private.require_batch(p_words, 500);
   insert into public.words as w (
     user_id, id, word, normalized_word, meaning, phonetic, verification_status,
     created_at, updated_at
@@ -198,6 +229,9 @@ language plpgsql security invoker set search_path = '' as $$
 declare
   v_uid uuid := private.require_user();
 begin
+  if cardinality(p_ids) > 500 then
+    raise exception 'batch_too_large' using errcode = '22023';
+  end if;
   delete from public.words where user_id = v_uid and id = any (p_ids);
 end;
 $$;
@@ -208,6 +242,14 @@ language plpgsql security invoker set search_path = '' as $$
 declare
   v_uid uuid := private.require_user();
 begin
+  perform private.require_batch(p_sessions, 200);
+  if exists (
+    select 1 from jsonb_array_elements(p_sessions) s
+     where jsonb_typeof(s -> 'answers') <> 'array' or jsonb_array_length(s -> 'answers') > 100
+  ) then
+    raise exception 'batch_too_large' using errcode = '22023';
+  end if;
+
   insert into public.quiz_sessions (
     user_id, id, mode, question_count, correct_count, total_score, started_at, completed_at
   )
@@ -291,8 +333,9 @@ language sql immutable set search_path = '' as $$
   select extensions.digest(private.normalize_recovery_code(p_code), 'sha256')
 $$;
 
--- Issues a new 16-character code (80 random bits) for the caller, replacing
--- any previous one. The plain code is returned once and never stored.
+-- Issues a new 16-character code (80 random bits) for the caller. Any
+-- previous code of the caller stops working, which is also how a leaked code
+-- is revoked. The plain code is returned once and never stored.
 create function public.create_recovery_code() returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -323,9 +366,10 @@ begin
 end;
 $$;
 
--- Moves the backup that owns p_code to the caller and transfers the code, so
--- the same code keeps working for the next reinstall. Rows the caller already
--- has with the same id win. At most 5 failed attempts per hour per account.
+-- Moves the backup that owns p_code to the caller, hands the code over (so it
+-- keeps working for the next reinstall) and retires the old account. Where
+-- both accounts hold the same row id, the newer word wins and the caller's
+-- quiz session is kept. At most 5 failed attempts per account per hour.
 --
 -- Returns {"status": "restored", "words": n, "sessions": n},
 -- {"status": "invalid_code"} or {"status": "rate_limited"}. Failures are
@@ -346,7 +390,8 @@ begin
 
   select user_id into v_owner
     from private.recovery_codes
-   where code_hash = private.hash_recovery_code(p_code);
+   where code_hash = private.hash_recovery_code(p_code)
+   for update;
 
   insert into private.recovery_attempts (user_id, succeeded) values (v_uid, v_owner is not null);
   if v_owner is null then
@@ -354,12 +399,18 @@ begin
   end if;
 
   if v_owner <> v_uid then
+    -- Same word on both sides: keep the newer copy.
     delete from public.words o
-     where o.user_id = v_owner
-       and exists (select 1 from public.words m where m.user_id = v_uid and m.id = o.id);
+     using public.words m
+     where o.user_id = v_owner and m.user_id = v_uid and m.id = o.id
+       and m.updated_at >= o.updated_at;
+    delete from public.words m
+     using public.words o
+     where m.user_id = v_uid and o.user_id = v_owner and o.id = m.id;
     update public.words set user_id = v_uid where user_id = v_owner;
     get diagnostics v_words = row_count;
 
+    -- Sessions never change once saved, so a duplicate is the same quiz.
     delete from public.quiz_sessions o
      where o.user_id = v_owner
        and exists (select 1 from public.quiz_sessions m where m.user_id = v_uid and m.id = o.id);
@@ -368,18 +419,19 @@ begin
 
     delete from private.recovery_codes where user_id = v_uid;
     update private.recovery_codes set user_id = v_uid where user_id = v_owner;
+    insert into private.transferred_accounts (user_id, transferred_to)
+    values (v_owner, v_uid)
+    on conflict (user_id) do update set transferred_to = excluded.transferred_to,
+                                        transferred_at = now();
   end if;
 
   return jsonb_build_object('status', 'restored', 'words', v_words, 'sessions', v_sessions);
 end;
 $$;
 
--- Helpers stay private: functions get EXECUTE for PUBLIC by default, so take
--- it back and allow only what security-invoker functions call as the user.
-revoke execute on all functions in schema private from public, anon, authenticated;
-revoke all on all tables in schema private from public, anon, authenticated;
-grant usage on schema private to authenticated;
-grant execute on function private.require_user(), private.iso(timestamptz) to authenticated;
+-- ---------------------------------------------------------------------------
+-- Privileges
+-- ---------------------------------------------------------------------------
 
 revoke all on function
   public.sync_push_words(jsonb),
@@ -397,4 +449,17 @@ grant execute on function
   public.sync_pull(),
   public.create_recovery_code(),
   public.redeem_recovery_code(text)
+to authenticated;
+
+-- Helpers stay private: functions get EXECUTE for PUBLIC by default, so take
+-- it back and allow only what policies and security-invoker functions call
+-- as the user.
+revoke execute on all functions in schema private from public, anon, authenticated;
+revoke all on all tables in schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant execute on function
+  private.active_uid(),
+  private.require_user(),
+  private.require_batch(jsonb, integer),
+  private.iso(timestamptz)
 to authenticated;

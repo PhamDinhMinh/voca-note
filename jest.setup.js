@@ -13,3 +13,20 @@ jest.mock('@op-engineering/op-sqlite', () => ({
 }));
 
 jest.mock('react-native-get-random-values', () => ({}));
+
+// Keychain/Keystore are native; tests get an in-memory stand-in.
+jest.mock('react-native-keychain', () => {
+  const items = new Map();
+  return {
+    ACCESSIBLE: { AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'AccessibleAfterFirstUnlockThisDeviceOnly' },
+    STORAGE_TYPE: { AES_GCM_NO_AUTH: 'KeystoreAESGCM_NoAuth' },
+    getGenericPassword: jest.fn(async ({ service }) =>
+      items.has(service) ? { service, username: 'vocanote', password: items.get(service) } : false,
+    ),
+    setGenericPassword: jest.fn(async (_username, password, { service }) => {
+      items.set(service, password);
+      return { service, storage: 'KeystoreAESGCM_NoAuth' };
+    }),
+    resetGenericPassword: jest.fn(async ({ service }) => items.delete(service)),
+  };
+});

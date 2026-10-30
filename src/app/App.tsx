@@ -15,6 +15,7 @@ import { AuthSessionManager, SupabaseAuthClient } from '../data/sync/supabaseAut
 import { SupabaseSyncApi } from '../data/sync/supabaseSyncApi';
 import { SyncEngine } from '../data/sync/SyncEngine';
 import { SyncMetaStore } from '../data/sync/syncMetaStore';
+import { KeychainSecureStore } from '../data/sync/secureStore';
 import { SyncScheduler } from '../data/sync/SyncScheduler';
 import {
   SyncedQuizHistoryRepository,
@@ -43,17 +44,18 @@ async function createDefaultServices(): Promise<AppServices> {
   }
 
   const meta = new SyncMetaStore(db);
+  const secure = new KeychainSecureStore();
   const sessions = new AuthSessionManager(
-    meta,
+    secure,
     new SupabaseAuthClient({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY }),
   );
   const api = new SupabaseSyncApi({
     url: SUPABASE_URL,
     anonKey: SUPABASE_ANON_KEY,
     getAccessToken: async () => (await sessions.getSession()).accessToken,
-    refreshAccessToken: async () => (await sessions.refreshNow()).accessToken,
+    refreshAccessToken: async rejected => (await sessions.refreshNow(rejected)).accessToken,
   });
-  const backup = new CloudBackup(new SyncEngine(db, api), sessions, api, meta);
+  const backup = new CloudBackup(new SyncEngine(db, api), sessions, api, meta, secure);
   const scheduler = new SyncScheduler(backup, logSyncError);
   backup.attach(scheduler);
 

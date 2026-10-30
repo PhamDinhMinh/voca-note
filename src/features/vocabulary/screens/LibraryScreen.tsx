@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { CloudCheck, CloudDownload, NotebookPen, Play, Plus, Search, SearchX, X } from 'lucide-react-native';
@@ -73,6 +73,8 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
   const openBackup = useCallback(() => navigation.navigate('Backup'), [navigation]);
 
   useFocusEffect(load);
+  // Words restored or pulled in the background show up without leaving the screen.
+  useEffect(() => backup?.onDataChanged(() => load()), [backup, load]);
 
   const words = useMemo(() => (state.status === 'ready' ? state.words : []), [state]);
   const visible = useMemo(() => filterVocabulary(words, query), [words, query]);

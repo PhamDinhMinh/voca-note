@@ -77,3 +77,14 @@ export class SyncRequestError extends Error {
     this.name = 'SyncRequestError';
   }
 }
+
+/**
+ * The recovery code was used on another install, which now owns this backup.
+ * This install can no longer read or write it.
+ */
+export class AccountTransferredError extends SyncRequestError {
+  constructor() {
+    super('Backup moved to another install', 400);
+    this.name = 'AccountTransferredError';
+  }
+}

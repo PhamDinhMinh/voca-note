@@ -27,12 +27,15 @@ export class FakeDictionary implements DictionaryClient {
 export class FakeBackupService implements BackupService {
   status: BackupStatus = {
     lastSyncedAt: null,
+    pendingChanges: 1,
     recoveryCode: '7K3M-QX9T-2B8R-VN4D',
     recoveryCodeSaved: false,
+    transferred: false,
   };
   restoreResult: RestoreResult = { status: 'restored', words: 2, sessions: 1 };
   syncError: Error | null = null;
   readonly restored: string[] = [];
+  readonly listeners = new Set<() => void>();
 
   async getStatus(): Promise<BackupStatus> {
     return { ...this.status };
@@ -43,6 +46,7 @@ export class FakeBackupService implements BackupService {
       throw this.syncError;
     }
     this.status.lastSyncedAt = '2026-10-31T08:00:00.000Z';
+    this.status.pendingChanges = 0;
   }
 
   async restore(code: string): Promise<RestoreResult> {
@@ -52,6 +56,24 @@ export class FakeBackupService implements BackupService {
 
   async markRecoveryCodeSaved(): Promise<void> {
     this.status.recoveryCodeSaved = true;
+  }
+
+  async regenerateRecoveryCode(): Promise<void> {
+    this.status.recoveryCode = 'NEWC-0DE0-0000-0001';
+    this.status.recoveryCodeSaved = false;
+  }
+
+  async startNewBackup(): Promise<void> {
+    this.status.transferred = false;
+    this.status.recoveryCode = 'FRSH-C0DE-0000-0002';
+    this.status.recoveryCodeSaved = false;
+  }
+
+  onDataChanged(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 }
 

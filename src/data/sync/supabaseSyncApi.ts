@@ -1,4 +1,5 @@
 import {
+  AccountTransferredError,
   RecoveryApi,
   RedeemResult,
   RemoteQuizSession,
@@ -19,8 +20,8 @@ export interface SupabaseSyncApiOptions {
   anonKey: string;
   /** Access token of the signed-in (anonymous) user. */
   getAccessToken: () => Promise<string>;
-  /** Fresh access token after the server rejected the current one. */
-  refreshAccessToken: () => Promise<string>;
+  /** Fresh access token after the server rejected `rejected`. */
+  refreshAccessToken: (rejected: string) => Promise<string>;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
 }
@@ -89,12 +90,18 @@ export class SupabaseSyncApi implements SyncApi, RecoveryApi {
   }
 
   private async rpc(name: string, params: Record<string, unknown>): Promise<unknown> {
-    let response = await this.send(name, params, await this.options.getAccessToken());
+    const token = await this.options.getAccessToken();
+    let response = await this.send(name, params, token);
     if (response.status === 401) {
       // Revoked or expired early: refresh once and retry.
-      response = await this.send(name, params, await this.options.refreshAccessToken());
+      response = await this.send(name, params, await this.options.refreshAccessToken(token));
     }
     if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      // Only PostgREST's error message is inspected; it never carries tokens or codes.
+      if (/"message"\s*:\s*"account_transferred"/.test(body)) {
+        throw new AccountTransferredError();
+      }
       throw new SyncRequestError(`${name} returned HTTP ${response.status}`, response.status);
     }
     // void functions answer 204 No Content.

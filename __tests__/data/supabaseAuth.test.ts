@@ -5,9 +5,7 @@ import {
   InvalidRefreshTokenError,
   SupabaseAuthClient,
 } from '../../src/data/sync/supabaseAuth';
-import { SyncMetaStore } from '../../src/data/sync/syncMetaStore';
-import type { SqlDatabase } from '../../src/data/database/types';
-import { createMigratedTestDatabase } from '../../src/test-utils/sqliteTestDatabase';
+import { MemorySecureStore } from '../../src/test-utils/memorySecureStore';
 
 function jsonResponse(status: number, body: unknown): Response {
   return {
@@ -67,8 +65,7 @@ describe('SupabaseAuthClient', () => {
 });
 
 describe('AuthSessionManager', () => {
-  let db: SqlDatabase;
-  let store: SyncMetaStore;
+  let store: MemorySecureStore;
   let nowMs: number;
   let issued: number;
   let auth: jest.Mocked<AuthClient>;
@@ -78,9 +75,8 @@ describe('AuthSessionManager', () => {
     return { accessToken: `jwt-${issued}`, refreshToken: `refresh-${issued}`, expiresAt, userId };
   }
 
-  beforeEach(async () => {
-    db = await createMigratedTestDatabase();
-    store = new SyncMetaStore(db);
+  beforeEach(() => {
+    store = new MemorySecureStore();
     nowMs = 1_000_000_000_000;
     issued = 0;
     auth = {
@@ -89,13 +85,12 @@ describe('AuthSessionManager', () => {
     };
   });
 
-  afterEach(() => db.close());
-
   const manager = () => new AuthSessionManager(store, auth, () => nowMs);
 
-  it('signs in once and keeps the session across restarts', async () => {
+  it('signs in once and keeps the session in the secure store across restarts', async () => {
     const first = await manager().getSession();
     expect(auth.signInAnonymously).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(store.values.get('auth_session')!)).toEqual(first);
     expect(await manager().getSession()).toEqual(first);
     expect(auth.signInAnonymously).toHaveBeenCalledTimes(1);
   });
@@ -116,15 +111,40 @@ describe('AuthSessionManager', () => {
     await sessions.getSession();
     auth.refresh.mockRejectedValueOnce(new InvalidRefreshTokenError(400));
     auth.signInAnonymously.mockImplementationOnce(async () => session('user-2', nowMs / 1000 + 3600));
-    expect((await sessions.refreshNow()).userId).toBe('user-2');
+    expect((await sessions.refreshNow('jwt-1')).userId).toBe('user-2');
+  });
+
+  it('refreshes once when several requests hit the same 401', async () => {
+    const sessions = manager();
+    await sessions.getSession();
+    const [a, b, c] = await Promise.all([
+      sessions.refreshNow('jwt-1'),
+      sessions.refreshNow('jwt-1'),
+      sessions.getSession(),
+    ]);
+    expect(auth.refresh).toHaveBeenCalledTimes(1);
+    expect(a.accessToken).toBe('jwt-2');
+    expect(b).toEqual(a);
+    expect(c).toEqual(a);
+  });
+
+  it('signs out so the next request starts a new account', async () => {
+    const sessions = manager();
+    await sessions.getSession();
+    await sessions.signOut();
+    expect(store.values.has('auth_session')).toBe(false);
+    auth.signInAnonymously.mockImplementationOnce(async () => session('user-2', nowMs / 1000 + 3600));
+    expect((await sessions.getSession()).userId).toBe('user-2');
   });
 
   it('keeps the session when refreshing fails for another reason', async () => {
     const sessions = manager();
     await sessions.getSession();
     auth.refresh.mockRejectedValueOnce(new Error('offline'));
-    await expect(sessions.refreshNow()).rejects.toThrow('offline');
+    await expect(sessions.refreshNow('jwt-1')).rejects.toThrow('offline');
     expect(auth.signInAnonymously).toHaveBeenCalledTimes(1);
-    expect((await store.getJson<AuthSession>('auth_session'))?.refreshToken).toBe('refresh-1');
+    expect((JSON.parse(store.values.get('auth_session')!) as AuthSession).refreshToken).toBe(
+      'refresh-1',
+    );
   });
 });

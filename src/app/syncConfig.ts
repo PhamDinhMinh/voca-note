@@ -7,7 +7,7 @@
  * own rows. Never put a secret or service_role key here. Leave either value
  * empty to keep the app offline-only.
  */
-export const SUPABASE_URL: string = '';
-export const SUPABASE_ANON_KEY: string = '';
+export const SUPABASE_URL: string = 'https://qrqapfatvzllgsmtljua.supabase.co';
+export const SUPABASE_ANON_KEY: string = 'sb_publishable_Z-fhOtjQLiIrlsxkiQI-yg_d40QdJDo';
 
 export const isSyncConfigured = SUPABASE_URL !== '' && SUPABASE_ANON_KEY !== '';

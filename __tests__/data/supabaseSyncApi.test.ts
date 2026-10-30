@@ -1,5 +1,5 @@
 import { SupabaseSyncApi } from '../../src/data/sync/supabaseSyncApi';
-import { SyncRequestError } from '../../src/data/sync/types';
+import { AccountTransferredError, SyncRequestError } from '../../src/data/sync/types';
 
 function response(status: number, body = ''): Response {
   return {
@@ -44,6 +44,7 @@ describe('SupabaseSyncApi', () => {
       .mockResolvedValueOnce(response(204));
     await createApi(fetchImpl, refresh).pushWords([]);
     expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith('user-jwt');
     expect(fetchImpl.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-jwt');
 
     const stillDenied = jest.fn().mockResolvedValue(response(401));
@@ -83,6 +84,15 @@ describe('SupabaseSyncApi', () => {
     await expect(api.redeemRecoveryCode('x')).resolves.toEqual({ status: 'invalid_code' });
     await expect(api.redeemRecoveryCode('x')).resolves.toEqual({ status: 'rate_limited' });
     await expect(api.redeemRecoveryCode('x')).rejects.toBeInstanceOf(SyncRequestError);
+  });
+
+  it('recognises a backup that moved to another install', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(
+        response(400, '{"code":"P0001","details":null,"hint":null,"message":"account_transferred"}'),
+      );
+    await expect(createApi(fetchImpl).pull()).rejects.toBeInstanceOf(AccountTransferredError);
   });
 
   it('turns HTTP and network failures into SyncRequestError', async () => {

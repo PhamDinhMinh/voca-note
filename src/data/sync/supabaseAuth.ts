@@ -1,4 +1,4 @@
-import type { SyncMetaStore } from './syncMetaStore';
+import { getSecureJson, SecureStore, setSecureJson } from './secureStore';
 import { SyncRequestError } from './types';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -110,42 +110,59 @@ const REFRESH_MARGIN_S = 60;
 
 /**
  * Owns the install's anonymous session: signs in on first use, keeps it in
- * SQLite, refreshes it before it expires and never runs two refreshes at
- * once (Supabase refresh tokens are single-use). If the refresh token is
- * rejected the install signs in again as a new anonymous user; local data
- * is then re-uploaded to that account, and the recovery code of the old one
- * still restores its backup.
+ * the OS secure store, refreshes it before it expires and never runs two
+ * refreshes at once (Supabase refresh tokens are single-use). If the refresh
+ * token is rejected the install signs in again as a new anonymous user;
+ * local data is then re-uploaded to that account, and the recovery code of
+ * the old one still restores its backup. Tokens are never logged.
  */
 export class AuthSessionManager {
   private session: AuthSession | null = null;
-  private pending: Promise<AuthSession> | null = null;
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
-    private readonly store: SyncMetaStore,
+    private readonly store: SecureStore,
     private readonly auth: AuthClient,
     private readonly now: () => number = Date.now,
   ) {}
 
   getSession(): Promise<AuthSession> {
-    return this.exclusive(async () => {
-      const current = this.session ?? (await this.store.getJson<AuthSession>('auth_session'));
+    return this.serial(async () => {
+      const current = await this.current();
       if (!current) {
         return this.save(await this.auth.signInAnonymously());
       }
-      if (current.expiresAt - REFRESH_MARGIN_S <= this.now() / 1000) {
-        return this.renew(current);
-      }
-      this.session = current;
-      return current;
+      return current.expiresAt - REFRESH_MARGIN_S <= this.now() / 1000
+        ? this.renew(current)
+        : current;
     });
   }
 
-  /** Call when the server rejected the access token before it was due to expire. */
-  refreshNow(): Promise<AuthSession> {
-    return this.exclusive(async () => {
-      const current = this.session ?? (await this.store.getJson<AuthSession>('auth_session'));
-      return current ? this.renew(current) : this.save(await this.auth.signInAnonymously());
+  /**
+   * Call when the server rejected `rejectedAccessToken` before it was due to
+   * expire. Callers that hit the same 401 together share one refresh.
+   */
+  refreshNow(rejectedAccessToken: string): Promise<AuthSession> {
+    return this.serial(async () => {
+      const current = await this.current();
+      if (!current) {
+        return this.save(await this.auth.signInAnonymously());
+      }
+      return current.accessToken === rejectedAccessToken ? this.renew(current) : current;
     });
+  }
+
+  /** Forgets the session, so the next request signs in as a new account. */
+  signOut(): Promise<void> {
+    return this.serial(async () => {
+      await this.store.remove('auth_session');
+      this.session = null;
+    });
+  }
+
+  private async current(): Promise<AuthSession | null> {
+    this.session ??= await getSecureJson<AuthSession>(this.store, 'auth_session');
+    return this.session;
   }
 
   private async renew(current: AuthSession): Promise<AuthSession> {
@@ -160,17 +177,15 @@ export class AuthSessionManager {
   }
 
   private async save(session: AuthSession): Promise<AuthSession> {
-    await this.store.setJson('auth_session', session);
+    await setSecureJson(this.store, 'auth_session', session);
     this.session = session;
     return session;
   }
 
-  private exclusive(work: () => Promise<AuthSession>): Promise<AuthSession> {
-    if (!this.pending) {
-      this.pending = work().finally(() => {
-        this.pending = null;
-      });
-    }
-    return this.pending;
+  /** Session work runs one step at a time, each seeing the previous result. */
+  private serial<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(work, work);
+    this.queue = next.catch(() => undefined);
+    return next;
   }
 }

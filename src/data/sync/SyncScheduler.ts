@@ -1,17 +1,23 @@
 export const PUSH_DEBOUNCE_MS = 2_000;
+/** First automatic retry after a failed run; doubles up to RETRY_MAX_MS. */
+export const RETRY_BASE_MS = 30_000;
+export const RETRY_MAX_MS = 15 * 60_000;
 
 type Job = 'push' | 'sync';
 
 /**
  * Decides when the cloud backup runs: a debounced push after local writes and
  * a full sync on demand (launch, returning to the foreground). Runs never
- * overlap; a request made during a run is queued behind it. Failures are
- * reported and otherwise ignored — the rows stay unsynced and go up next time.
+ * overlap; a request made during a run is queued behind it. A failed run
+ * (offline, timeout, server error) is reported and retried as a full sync
+ * with exponential backoff; the rows stay unsynced until a run succeeds.
  */
 export class SyncScheduler {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<void> | null = null;
   private queued: Job | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private failures = 0;
 
   constructor(
     private readonly engine: { push(): Promise<unknown>; sync(): Promise<unknown> },
@@ -52,7 +58,9 @@ export class SyncScheduler {
       () => undefined,
     );
     try {
-      return await result;
+      const value = await result;
+      this.succeeded();
+      return value;
     } finally {
       this.running = null;
       const next = this.queued;
@@ -68,7 +76,31 @@ export class SyncScheduler {
       clearTimeout(this.timer);
       this.timer = null;
     }
+    this.clearRetry();
     this.queued = null;
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
+  private succeeded(): void {
+    this.failures = 0;
+    this.clearRetry();
+  }
+
+  private failed(error: unknown): void {
+    this.onError(error);
+    this.failures++;
+    this.clearRetry();
+    const delay = Math.min(RETRY_BASE_MS * 2 ** (this.failures - 1), RETRY_MAX_MS);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.run('sync');
+    }, delay);
   }
 
   private run(job: Job): Promise<void> {
@@ -80,8 +112,8 @@ export class SyncScheduler {
     const work = job === 'sync' ? this.engine.sync() : this.engine.push();
     this.running = work
       .then(
-        () => undefined,
-        error => this.onError(error),
+        () => this.succeeded(),
+        error => this.failed(error),
       )
       .finally(() => {
         this.running = null;

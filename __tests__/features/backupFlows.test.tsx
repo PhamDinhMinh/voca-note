@@ -1,6 +1,6 @@
 import React from 'react';
-import { Share } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, Share } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import App from '../../src/app/App';
 import {
   createTestServices,
@@ -40,7 +40,10 @@ describe('backup entry points', () => {
     await renderApp(services);
     await fireEvent.press(await screen.findByTestId('library-save-code'));
 
-    expect(await screen.findByTestId('backup-code')).toHaveTextContent('7K3M-QX9T-2B8R-VN4D');
+    // Hidden until asked for, so it is not shown to anyone looking at the screen.
+    expect(await screen.findByTestId('backup-code')).toHaveTextContent('••••-••••-••••-VN4D');
+    await fireEvent.press(screen.getByTestId('backup-reveal-code'));
+    expect(screen.getByTestId('backup-code')).toHaveTextContent('7K3M-QX9T-2B8R-VN4D');
     await fireEvent.press(screen.getByTestId('backup-code-saved'));
     await screen.findByTestId('backup-share-code');
     expect(screen.queryByTestId('backup-code-saved')).toBeNull();
@@ -63,22 +66,57 @@ describe('backup entry points', () => {
   });
 });
 
+describe('library refresh', () => {
+  it('shows words that arrive from the backup without leaving the screen', async () => {
+    const { services, backup } = await withBackup([['house', 'ngôi nhà']]);
+    await renderApp(services);
+    await services.vocabulary.add({ word: 'river', meaning: 'dòng sông', verificationStatus: 'unverified' });
+    expect(screen.queryByText('river')).toBeNull();
+    await act(async () => backup.listeners.forEach(listener => listener()));
+    expect(await screen.findByText('river')).toBeTruthy();
+  });
+});
+
 describe('backup screen', () => {
   async function openBackup(backup?: (b: FakeBackupService) => void) {
     const { services, backup: fake } = await withBackup([['house', 'ngôi nhà']]);
     backup?.(fake);
     await renderApp(services);
     await fireEvent.press(screen.getByTestId('library-backup'));
-    await screen.findByTestId('backup-last-sync');
+    await screen.findByTestId('backup-restore-input');
     return fake;
   }
 
-  it('backs up on demand', async () => {
+  it('backs up on demand and only then reports everything as backed up', async () => {
     await openBackup();
-    expect(screen.getByTestId('backup-last-sync')).toHaveTextContent('Not backed up yet');
+    expect(screen.getByTestId('backup-last-sync')).toHaveTextContent('1 change waiting to back up');
     await fireEvent.press(screen.getByTestId('backup-sync'));
     expect(await screen.findByText('Backed up')).toBeTruthy();
-    expect(screen.getByTestId('backup-last-sync')).toHaveTextContent(/Last backed up/);
+    expect(screen.getByTestId('backup-last-sync')).toHaveTextContent(/All changes backed up/);
+  });
+
+  it('replaces the recovery code after confirmation', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find(b => b.style === 'destructive')?.onPress?.();
+    });
+    await openBackup();
+    await fireEvent.press(screen.getByTestId('backup-regenerate-code'));
+    expect(Alert.alert).toHaveBeenCalledWith('Get a new recovery code?', expect.any(String), expect.any(Array));
+    expect(await screen.findByText('New recovery code')).toBeTruthy();
+    expect(screen.getByTestId('backup-code')).toHaveTextContent('NEWC-0DE0-0000-0001');
+  });
+
+  it('explains a backup moved to another install and can start a new one', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find(b => b.text === 'Start backup')?.onPress?.();
+    });
+    await openBackup(b => (b.status.transferred = true));
+    expect(screen.getByTestId('backup-transferred')).toBeTruthy();
+    expect(screen.queryByTestId('backup-sync')).toBeNull();
+    expect(screen.queryByTestId('backup-code')).toBeNull();
+    await fireEvent.press(screen.getByTestId('backup-start-new'));
+    expect(await screen.findByTestId('backup-sync')).toBeTruthy();
+    expect(screen.queryByTestId('backup-transferred')).toBeNull();
   });
 
   it('explains a failed backup without alarming', async () => {

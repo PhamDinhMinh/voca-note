@@ -1,14 +1,16 @@
 import type { SqlExecutor } from '../database/types';
 
 export type SyncMetaKey =
-  | 'auth_session'
   /** Account the local `synced` flags refer to. */
   | 'backup_user_id'
-  | 'recovery_code'
-  | 'recovery_code_saved'
-  | 'last_synced_at';
+  | 'last_synced_at'
+  /** Set when the recovery code was used on another install. */
+  | 'account_transferred';
 
-/** Small key/value store for backup state, kept in the app's SQLite file. */
+/**
+ * Small key/value store for non-secret backup state, kept in the app's
+ * SQLite file. Credentials live in SecureStore instead.
+ */
 export class SyncMetaStore {
   constructor(private readonly db: SqlExecutor) {}
 
@@ -26,21 +28,5 @@ export class SyncMetaStore {
 
   async remove(key: SyncMetaKey): Promise<void> {
     await this.db.execute('DELETE FROM sync_meta WHERE key = ?', [key]);
-  }
-
-  async getJson<T>(key: SyncMetaKey): Promise<T | null> {
-    const value = await this.get(key);
-    if (value === null) {
-      return null;
-    }
-    try {
-      return JSON.parse(value) as T;
-    } catch {
-      return null;
-    }
-  }
-
-  setJson(key: SyncMetaKey, value: unknown): Promise<void> {
-    return this.set(key, JSON.stringify(value));
   }
 }

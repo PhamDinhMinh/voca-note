@@ -7,8 +7,8 @@ optional dictionary lookup.
 
 - **Platforms:** Android and iOS, portrait only
 - **Stack:** React Native 0.88 · TypeScript · SQLite (op-sqlite) · React Navigation
-- **Backend / accounts:** no sign-up; an optional Supabase backup (anonymous
-  auth) restores words and quiz history with a recovery code
+- **Backend / accounts:** no sign-up; a Supabase backup (anonymous auth)
+  restores words and quiz history with a recovery code
 
 ## Features (V1)
 
@@ -85,7 +85,7 @@ Backup server checks need Docker (e.g. Colima) and the Supabase CLI:
 supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
 supabase test db     # pgTAP: RLS, privileges, recovery codes
 SUPABASE_TEST_URL=http://127.0.0.1:54321 \
-SUPABASE_TEST_ANON_KEY=<ANON_KEY from `supabase status`> \
+SUPABASE_TEST_ANON_KEY=<PUBLISHABLE_KEY from `supabase status`> \
 npx jest __tests__/integration   # the app's sync code against the local stack
 ```
 
@@ -136,8 +136,9 @@ SQLite schema, versioned with `PRAGMA user_version` (`src/data/database/migratio
   deleted, so history stays readable after edits or deletions.
 - **deleted_words** — ids of deleted words the backup has not removed yet.
   `words.synced` and `quiz_sessions.synced` are `0` until a row is uploaded.
-- **sync_meta** — backup state: the anonymous session, which account the
-  `synced` flags refer to, the recovery code and the last successful sync.
+- **sync_meta** — non-secret backup state: which account the `synced` flags
+  refer to, the last server-confirmed sync and whether the backup moved to
+  another install. Credentials are in the OS secure store, not here.
 
 ## Quiz rules
 
@@ -154,75 +155,92 @@ SQLite schema, versioned with `PRAGMA user_version` (`src/data/database/migratio
 
 ## Cloud backup
 
-Words and quiz history can be backed up to [Supabase](https://supabase.com/)
-so a reinstalled app can get them back. Nobody signs up: each install signs
-in with **Supabase Anonymous Auth**, and a **recovery code** is the only way
-to reach that backup from another install. Nothing about the device is used
-as a credential.
+Words and quiz history are backed up to [Supabase](https://supabase.com/).
+Nobody signs up: each install signs in with **Supabase Anonymous Auth**, and
+a **recovery code** is the way to reach that backup from another install.
+Nothing about the device (no device ID) is used as a credential.
 
-**Setup** (see *Supabase steps* below for details)
+Configuration lives in `src/app/syncConfig.ts`: the project URL and the
+**publishable** key, which is designed to ship inside apps — row-level
+security, not the key, decides what a request can touch. Never put a secret
+or `service_role` key there. With either value empty the app is
+offline-only and the backup UI is hidden.
 
-1. Create a Supabase project and enable *Authentication → Sign In / Providers
-   → Anonymous sign-ins*.
-2. Apply `supabase/migrations` to it (`supabase link` + `supabase db push`).
-3. Copy the project URL and the anon (publishable) key into
-   `src/app/syncConfig.ts`. With either value empty the app stays offline-only
-   and the backup UI is hidden.
+**Getting a notebook back**
+
+| Situation | What happens |
+| --- | --- |
+| Same install, app reopened | Session from the secure store; nothing to do. |
+| iOS, app deleted and reinstalled | The Keychain usually survives deletion, so the install often signs back into the same account and pulls its words on launch. Apple does not guarantee this, so keep the recovery code. |
+| Android, app deleted and reinstalled | Keystore items are wiped. Enter the recovery code in *Backup & restore*. |
+| New phone, factory reset | Enter the recovery code. |
+| Code lost and session gone | The backup cannot be reached. |
 
 **How it works**
 
-- SQLite remains the source of truth and the app works fully offline.
-- On first use the install signs in anonymously; the session lives in the
-  `sync_meta` table and is refreshed before it expires (refresh tokens are
-  single-use, so refreshes never overlap).
-- After each add, edit, delete or finished quiz, changes are pushed within
-  two seconds. On launch, on returning to the foreground and from
-  *Backup & restore → Back up now*, the app pushes, then pulls and merges:
-  missing rows are added, newer server copies replace synced rows, and
-  unsynced local edits always win.
-- After the first backup the server issues a recovery code
-  (`XXXX-XXXX-XXXX-XXXX`, 16 Crockford base32 characters, 80 random bits).
-  The server keeps only its SHA-256 hash; the app keeps the plain code so it
-  can show it again. The library shows a reminder until the code is saved
-  (shared or confirmed).
-- *Restore a notebook* takes a recovery code: the app uploads its own changes,
-  the server moves the old account's rows into the current anonymous account
-  and transfers the code to it (so the same code works next time), and the
-  app pulls the result. Nothing local is deleted; if the same word exists on
-  both sides, the local entry wins.
-- If the stored session can no longer be refreshed, the install signs in as a
-  new anonymous account, re-uploads everything and gets a new code.
+- SQLite remains the source of truth; adding, editing, deleting and quizzes
+  work offline.
+- The session (access + refresh token) and the recovery code live in the iOS
+  Keychain / Android Keystore (`react-native-keychain`,
+  after-first-unlock, this device only), never in SQLite or logs. Session
+  work is serialised, so concurrent requests never spend the single-use
+  refresh token twice; a 401 refreshes once and retries.
+- Changes are pushed within two seconds of a write; launch, returning to the
+  foreground and *Back up now* push, then pull and merge. Failed runs retry
+  with exponential backoff (30 s → 15 min).
+- Merge rules: missing rows are added, newer copies win (`updated_at`),
+  unsynced local edits always win, a word deleted locally stays deleted until
+  the server confirms, and a re-added word with the same spelling keeps the
+  local entry and drops the server duplicate.
+- *Backup & restore* shows "N changes waiting to back up" until the server
+  confirms them, then "All changes backed up".
+- The recovery code (`XXXX-XXXX-XXXX-XXXX`, 16 Crockford base32 characters,
+  80 random bits) is issued after the first backup, hidden on screen until
+  revealed, and can be shared to a safe place. *Get a new code* revokes the
+  old one (e.g. if it leaked).
+- *Restore a notebook* uploads local changes, then the server moves the
+  backup behind the code into this install's account (newer copies win on
+  clashes), hands the code over and **retires the old account**. Nothing
+  local is deleted.
+- The install that lost its backup is told so (`account_transferred`):
+  backups there pause instead of re-uploading, its words stay on the device,
+  and *Start a new backup* (or redeeming the code again) is an explicit
+  choice. A code therefore always belongs to exactly one install.
+- If the stored session can no longer be refreshed, the install starts a new
+  anonymous account, re-uploads everything and gets a new code; the old code
+  still restores the old backup.
 
 **Security**
 
-- Row-level security on `words`, `quiz_sessions` and `quiz_answers` limits
-  every signed-in user (`authenticated`, anonymous or not) to rows where
-  `user_id = auth.uid()`. The `anon` role has no access at all.
-- `sync_*` functions are `security invoker`, so RLS applies to them too.
-  Only `create_recovery_code` and `redeem_recovery_code` are
-  `security definer`, because moving a backup crosses accounts; they take the
-  caller from `auth.uid()`, never from a parameter.
-- Code hashes and redemption attempts live in the unexposed `private` schema.
-  Redemption is limited to five failed attempts per account per hour, on top
-  of Supabase's per-IP limit on anonymous sign-ins.
-- Anyone holding the recovery code can take over the backup — the app says so
-  next to the code.
+- RLS on `words`, `quiz_sessions` and `quiz_answers`: every policy is
+  `user_id = private.active_uid()` (the caller, unless retired), for reads
+  and writes alike, so rows cannot be read, changed, deleted or inserted for
+  another user. The `anon` role has no access.
+- `sync_*` functions are `security invoker` (RLS applies) and refuse batches
+  over 500 words / 200 sessions. `create_recovery_code` and
+  `redeem_recovery_code` are `security definer` because moving a backup
+  crosses accounts; they take the caller from `auth.uid()`, never from a
+  parameter.
+- Code hashes (SHA-256), redemption attempts and retired accounts live in the
+  `private` schema, which the API does not expose. Redemption allows five
+  failed attempts per account per hour, on top of Supabase's per-IP limit on
+  anonymous sign-ins; with 80-bit codes guessing is not practical.
+- Anyone holding the recovery code can take over the backup — the app says
+  so next to the code.
 
-**Supabase steps**
+**Deploying the schema**
 
 ```bash
 supabase login
 supabase link --project-ref <project-ref>
-supabase db push --dry-run   # review: applies both files in supabase/migrations
+supabase migration list            # what the project already has
+supabase db push --dry-run         # what would run
 supabase db push
 ```
 
-`20261031000000_anonymous_auth_backup.sql` replaces the earlier device-ID
-backup (`20261030000000_device_sync.sql`, never deployed with a configured
-app). It drops those tables only if they are empty and stops with an error
-otherwise. In the dashboard, also enable anonymous sign-ins and keep the
-per-IP rate limit for them (*Authentication → Rate Limits*). Do not turn on
-CAPTCHA for sign-ins: the app does not send a CAPTCHA token yet.
+Keep anonymous sign-ins enabled and the per-IP rate limit for them
+(*Authentication → Rate Limits*). Do not turn on CAPTCHA for sign-ins: the
+app does not send a CAPTCHA token yet.
 
 ## Dictionary integration
 

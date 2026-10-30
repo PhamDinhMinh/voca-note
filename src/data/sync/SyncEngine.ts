@@ -60,6 +60,16 @@ export class SyncEngine {
     private readonly api: SyncApi,
   ) {}
 
+  /** Rows and deletions the server has not confirmed yet. */
+  async pendingChangeCount(): Promise<number> {
+    const { rows } = await this.db.execute(
+      `SELECT (SELECT COUNT(*) FROM words WHERE synced = 0)
+            + (SELECT COUNT(*) FROM quiz_sessions WHERE synced = 0)
+            + (SELECT COUNT(*) FROM deleted_words) AS pending`,
+    );
+    return Number(rows[0]?.pending ?? 0);
+  }
+
   /**
    * Forgets what was uploaded, for when the backup account changes: every
    * row goes up again and deletions meant for the old account are dropped.
