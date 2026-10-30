@@ -110,6 +110,24 @@ const WORDS: Array<[string, string]> = Array.from({ length: 15 }, (_, i) => [
 describeLive('Supabase backup (live)', () => {
   afterAll(() => dbs.forEach(db => db.close()));
 
+  it('gives signed-out clients (key only, no session) nothing', async () => {
+    const asAnon = (path: string, init: RequestInit = {}) =>
+      fetch(`${url}/rest/v1/${path}`, {
+        ...init,
+        headers: { apikey: anonKey!, 'Content-Type': 'application/json' },
+      });
+    for (const fn of ['sync_pull', 'create_recovery_code']) {
+      expect((await asAnon(`rpc/${fn}`, { method: 'POST', body: '{}' })).status).toBe(401);
+    }
+    expect(
+      (await asAnon('rpc/redeem_recovery_code', {
+        method: 'POST',
+        body: JSON.stringify({ p_code: '0000-0000-0000-0000' }),
+      })).status,
+    ).toBe(401);
+    expect((await asAnon('words?select=id')).status).toBe(401);
+  });
+
   it('syncs online and offline changes, restores with a code and isolates users', async () => {
     const phone = await install();
 

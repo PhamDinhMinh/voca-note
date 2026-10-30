@@ -299,6 +299,10 @@ function BackupPanel({ backup }: { backup: BackupService }) {
                 <KeyRound size={20} color={colors.brand} />
                 <AppText
                   selectable={revealed}
+                  // One line, shrinking on narrow screens: a code broken mid-group is easy to copy wrong.
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
                   style={styles.code}
                   accessibilityLabel={
                     revealed
@@ -419,7 +423,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fonts.bold,
     fontSize: 20,
-    letterSpacing: 1.5,
+    letterSpacing: 1,
   },
   row: {
     flexDirection: 'row',
