@@ -1,4 +1,6 @@
 import {
+  RecoveryApi,
+  RedeemResult,
   RemoteQuizSession,
   RemoteSnapshot,
   RemoteWord,
@@ -15,17 +17,21 @@ export interface SupabaseSyncApiOptions {
   url: string;
   /** The project's public anon key. */
   anonKey: string;
-  deviceId: string;
+  /** Access token of the signed-in (anonymous) user. */
+  getAccessToken: () => Promise<string>;
+  /** Fresh access token after the server rejected the current one. */
+  refreshAccessToken: () => Promise<string>;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
 }
 
 /**
- * Calls the sync_* Postgres functions through Supabase's REST endpoint
- * (/rest/v1/rpc/<name>). Plain fetch keeps the app free of the Supabase SDK
- * and its polyfills.
+ * Calls the sync and recovery Postgres functions through Supabase's REST
+ * endpoint (/rest/v1/rpc/<name>) as the signed-in user, so row-level
+ * security decides what each call can touch. Plain fetch keeps the app free
+ * of the Supabase SDK and its polyfills.
  */
-export class SupabaseSyncApi implements SyncApi {
+export class SupabaseSyncApi implements SyncApi, RecoveryApi {
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
   private readonly timeoutMs: number;
@@ -56,20 +62,63 @@ export class SupabaseSyncApi implements SyncApi {
     return { words: body.words, sessions: body.sessions };
   }
 
+  async createRecoveryCode(): Promise<string> {
+    const code = await this.rpc('create_recovery_code', {});
+    if (typeof code !== 'string' || !code) {
+      throw new SyncRequestError('Malformed create_recovery_code response');
+    }
+    return code;
+  }
+
+  async redeemRecoveryCode(code: string): Promise<RedeemResult> {
+    const body = (await this.rpc('redeem_recovery_code', { p_code: code })) as {
+      status?: string;
+      words?: number;
+      sessions?: number;
+    } | null;
+    switch (body?.status) {
+      case 'restored':
+        return { status: 'restored', words: Number(body.words), sessions: Number(body.sessions) };
+      case 'invalid_code':
+        return { status: 'invalid_code' };
+      case 'rate_limited':
+        return { status: 'rate_limited' };
+      default:
+        throw new SyncRequestError('Malformed redeem_recovery_code response');
+    }
+  }
+
   private async rpc(name: string, params: Record<string, unknown>): Promise<unknown> {
+    let response = await this.send(name, params, await this.options.getAccessToken());
+    if (response.status === 401) {
+      // Revoked or expired early: refresh once and retry.
+      response = await this.send(name, params, await this.options.refreshAccessToken());
+    }
+    if (!response.ok) {
+      throw new SyncRequestError(`${name} returned HTTP ${response.status}`, response.status);
+    }
+    // void functions answer 204 No Content.
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  private async send(
+    name: string,
+    params: Record<string, unknown>,
+    accessToken: string,
+  ): Promise<Response> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    let response: Response;
     try {
-      response = await this.fetchImpl(`${this.baseUrl}/rest/v1/rpc/${name}`, {
+      return await this.fetchImpl(`${this.baseUrl}/rest/v1/rpc/${name}`, {
         method: 'POST',
         headers: {
           apikey: this.options.anonKey,
-          Authorization: `Bearer ${this.options.anonKey}`,
+          Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ p_device_id: this.options.deviceId, ...params }),
+        body: JSON.stringify(params),
         // RN's global AbortSignal type differs from the DOM lib's RequestInit typing.
         signal: controller.signal as RequestInit['signal'],
       });
@@ -80,11 +129,5 @@ export class SupabaseSyncApi implements SyncApi {
     } finally {
       clearTimeout(timer);
     }
-    if (!response.ok) {
-      throw new SyncRequestError(`${name} returned HTTP ${response.status}`, response.status);
-    }
-    // void functions answer 204 No Content.
-    const text = await response.text();
-    return text ? JSON.parse(text) : null;
   }
 }

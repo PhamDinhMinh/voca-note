@@ -1,6 +1,7 @@
 import type { AppServices } from '../app/services';
 import type { DictionaryClient, DictionaryLookupResult } from '../data/dictionary/types';
 import type { SqlDatabase } from '../data/database/types';
+import type { BackupService, BackupStatus, RestoreResult } from '../data/sync/CloudBackup';
 import { SqliteVocabularyRepository } from '../data/repositories/VocabularyRepository';
 import { SqliteQuizHistoryRepository } from '../data/repositories/QuizHistoryRepository';
 import { createMigratedTestDatabase } from './sqliteTestDatabase';
@@ -19,6 +20,38 @@ export class FakeDictionary implements DictionaryClient {
   async lookup(word: string): Promise<DictionaryLookupResult> {
     this.calls.push(word);
     return this.answers.get(word.toLowerCase()) ?? this.fallback;
+  }
+}
+
+/** Backup double whose status and restore outcome tests can script. */
+export class FakeBackupService implements BackupService {
+  status: BackupStatus = {
+    lastSyncedAt: null,
+    recoveryCode: '7K3M-QX9T-2B8R-VN4D',
+    recoveryCodeSaved: false,
+  };
+  restoreResult: RestoreResult = { status: 'restored', words: 2, sessions: 1 };
+  syncError: Error | null = null;
+  readonly restored: string[] = [];
+
+  async getStatus(): Promise<BackupStatus> {
+    return { ...this.status };
+  }
+
+  async syncNow(): Promise<void> {
+    if (this.syncError) {
+      throw this.syncError;
+    }
+    this.status.lastSyncedAt = '2026-10-31T08:00:00.000Z';
+  }
+
+  async restore(code: string): Promise<RestoreResult> {
+    this.restored.push(code);
+    return this.restoreResult;
+  }
+
+  async markRecoveryCodeSaved(): Promise<void> {
+    this.status.recoveryCodeSaved = true;
   }
 }
 
@@ -42,5 +75,6 @@ export async function createTestServices(
     vocabulary,
     quizHistory: new SqliteQuizHistoryRepository(db),
     dictionary: new FakeDictionary(),
+    backup: null,
   };
 }

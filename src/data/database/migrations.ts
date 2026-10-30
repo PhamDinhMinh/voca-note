@@ -71,6 +71,17 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    // Cloud backup state: the anonymous Supabase session, which account the
+    // synced flags refer to, the recovery code and the last successful sync.
+    version: 3,
+    statements: [
+      `CREATE TABLE sync_meta (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

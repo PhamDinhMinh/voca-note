@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { NotebookPen, Play, Plus, Search, SearchX, X } from 'lucide-react-native';
+import { CloudCheck, CloudDownload, NotebookPen, Play, Plus, Search, SearchX, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootScreenProps } from '../../../app/navigation/types';
 import { useServices } from '../../../app/services';
@@ -22,7 +22,7 @@ type LoadState =
   | { status: 'ready'; words: Vocabulary[] }
   | { status: 'error' };
 
-function BrandTitle({ count }: { count: number | null }) {
+function BrandTitle({ count, right }: { count: number | null; right?: React.ReactNode }) {
   return (
     <View style={styles.brand}>
       <View>
@@ -43,15 +43,17 @@ function BrandTitle({ count }: { count: number | null }) {
               : `${count} words in your notebook`}
         </AppText>
       </View>
+      {right}
     </View>
   );
 }
 
 export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
-  const { vocabulary } = useServices();
+  const { vocabulary, backup } = useServices();
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [query, setQuery] = useState('');
+  const [codeUnsaved, setCodeUnsaved] = useState(false);
 
   const load = useCallback(() => {
     let active = true;
@@ -59,10 +61,16 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
       .list()
       .then(words => active && setState({ status: 'ready', words }))
       .catch(() => active && setState({ status: 'error' }));
+    backup
+      ?.getStatus()
+      .then(status => active && setCodeUnsaved(!!status.recoveryCode && !status.recoveryCodeSaved))
+      // The reminder is optional; the library works without it.
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [vocabulary]);
+  }, [vocabulary, backup]);
+  const openBackup = useCallback(() => navigation.navigate('Backup'), [navigation]);
 
   useFocusEffect(load);
 
@@ -99,6 +107,18 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
           icon={NotebookPen}
           title="Your notebook is empty"
           message="Save unfamiliar English words with their Vietnamese meaning, then quiz yourself any time — even offline."
+          action={
+            backup ? (
+              <Button
+                label="Restore a backup"
+                icon={CloudDownload}
+                variant="ghost"
+                compact
+                onPress={openBackup}
+                testID="library-restore"
+              />
+            ) : null
+          }
         />
       );
     }
@@ -126,7 +146,39 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
 
   return (
     <Screen edges={['top', 'left', 'right']} testID="library-screen">
-      <BrandTitle count={state.status === 'ready' ? words.length : null} />
+      <BrandTitle
+        count={state.status === 'ready' ? words.length : null}
+        right={
+          backup ? (
+            <IconButton
+              icon={CloudCheck}
+              label="Backup and restore"
+              onPress={openBackup}
+              testID="library-backup"
+            />
+          ) : null
+        }
+      />
+      {codeUnsaved && words.length > 0 ? (
+        <View style={styles.reminder}>
+          <Banner
+            tone="info"
+            title="Keep your words safe"
+            message="Save your recovery code so you can bring this notebook back if you reinstall the app."
+            action={
+              <Button
+                label="View recovery code"
+                variant="ghost"
+                compact
+                onPress={openBackup}
+                style={styles.inlineAction}
+                testID="library-save-code"
+              />
+            }
+            testID="library-code-reminder"
+          />
+        </View>
+      ) : null}
       {words.length > 0 ? (
         <View style={styles.search}>
           <TextField
@@ -175,8 +227,19 @@ function Separator() {
 
 const styles = StyleSheet.create({
   brand: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
+  },
+  reminder: {
+    paddingBottom: spacing.md,
+  },
+  inlineAction: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 0,
+    minHeight: 40,
   },
   brandMark: {
     flexDirection: 'row',

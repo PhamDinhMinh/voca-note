@@ -7,8 +7,8 @@ optional dictionary lookup.
 
 - **Platforms:** Android and iOS, portrait only
 - **Stack:** React Native 0.88 · TypeScript · SQLite (op-sqlite) · React Navigation
-- **Backend / accounts:** no accounts; an optional Supabase backup keyed by
-  device ID restores words and quiz history after a reinstall
+- **Backend / accounts:** no sign-up; an optional Supabase backup (anonymous
+  auth) restores words and quiz history with a recovery code
 
 ## Features (V1)
 
@@ -79,6 +79,16 @@ npm run lint         # ESLint
 Repository tests run real SQL through `better-sqlite3`, using the same
 `SqlDatabase` interface that `op-sqlite` implements on the device.
 
+Backup server checks need Docker (e.g. Colima) and the Supabase CLI:
+
+```bash
+supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+supabase test db     # pgTAP: RLS, privileges, recovery codes
+SUPABASE_TEST_URL=http://127.0.0.1:54321 \
+SUPABASE_TEST_ANON_KEY=<ANON_KEY from `supabase status`> \
+npx jest __tests__/integration   # the app's sync code against the local stack
+```
+
 ## Project structure
 
 ```text
@@ -88,19 +98,22 @@ src/
     vocabulary/   Entities, validation, accent-insensitive search
     quiz/         Question generation, session state machine, seeded RNG
     scoring/      Speed-based scoring
+    backup/       Recovery code format
   data/
     database/     SqlDatabase interface, migrations, op-sqlite adapter
     repositories/ Vocabulary and quiz-history repositories
     dictionary/   Free Dictionary API client and defensive parser
-    sync/         Supabase backup: API client, sync engine, scheduler
+    sync/         Supabase backup: auth session, API client, sync engine,
+                  scheduler, CloudBackup service
   features/       Screens, components and hooks per feature
     vocabulary/   Library, Add Word, Edit Word
     quiz/         Quiz Setup, Quiz Play
     results/      Results, Review, recent history
+    backup/       Backup & restore screen
   shared/         Reusable UI components, hooks, utilities
   test-utils/     better-sqlite3 adapter and test service factory
 __tests__/        Jest suites (domain, data, features)
-supabase/         SQL migrations for the cloud backup
+supabase/         Local Supabase config, SQL migrations and pgTAP tests
 design/           Pencil design file (tokens, components, screen board, app icon)
   screens/        Captures of every V1 screen, shown on the Pencil board
 ```
@@ -123,6 +136,8 @@ SQLite schema, versioned with `PRAGMA user_version` (`src/data/database/migratio
   deleted, so history stays readable after edits or deletions.
 - **deleted_words** — ids of deleted words the backup has not removed yet.
   `words.synced` and `quiz_sessions.synced` are `0` until a row is uploaded.
+- **sync_meta** — backup state: the anonymous session, which account the
+  `synced` flags refer to, the recovery code and the last successful sync.
 
 ## Quiz rules
 
@@ -139,40 +154,75 @@ SQLite schema, versioned with `PRAGMA user_version` (`src/data/database/migratio
 
 ## Cloud backup
 
-Words and quiz history are backed up to [Supabase](https://supabase.com/) so a
-reinstalled app can get them back. There are no accounts: data is keyed by a
-device ID that survives reinstalling the app — a UID kept in the iOS Keychain,
-or `ANDROID_ID` on Android (both via `react-native-device-info`).
+Words and quiz history can be backed up to [Supabase](https://supabase.com/)
+so a reinstalled app can get them back. Nobody signs up: each install signs
+in with **Supabase Anonymous Auth**, and a **recovery code** is the only way
+to reach that backup from another install. Nothing about the device is used
+as a credential.
 
-**Setup**
+**Setup** (see *Supabase steps* below for details)
 
-1. Create a Supabase project.
-2. Run `supabase/migrations/20261030000000_device_sync.sql` in the SQL editor
-   (or `supabase db push` with the Supabase CLI).
-3. Copy the project URL and the anon key from *Project Settings → API* into
-   `src/app/syncConfig.ts`. With either value empty the app stays offline-only.
+1. Create a Supabase project and enable *Authentication → Sign In / Providers
+   → Anonymous sign-ins*.
+2. Apply `supabase/migrations` to it (`supabase link` + `supabase db push`).
+3. Copy the project URL and the anon (publishable) key into
+   `src/app/syncConfig.ts`. With either value empty the app stays offline-only
+   and the backup UI is hidden.
 
 **How it works**
 
 - SQLite remains the source of truth and the app works fully offline.
+- On first use the install signs in anonymously; the session lives in the
+  `sync_meta` table and is refreshed before it expires (refresh tokens are
+  single-use, so refreshes never overlap).
 - After each add, edit, delete or finished quiz, changes are pushed within
-  two seconds. On launch and whenever the app returns to the foreground it
-  pushes, then pulls the device's backup and merges it: missing words and
-  quizzes are added, newer server copies replace synced rows, and unsynced
-  local edits always win.
-- A fresh install with an empty notebook waits up to 10 seconds for the
-  restore before opening the library.
-- The tables have row-level security with no policies, so clients cannot
-  read them directly. All access goes through the `sync_*` functions, which
-  only touch the rows of the device ID passed in.
+  two seconds. On launch, on returning to the foreground and from
+  *Backup & restore → Back up now*, the app pushes, then pulls and merges:
+  missing rows are added, newer server copies replace synced rows, and
+  unsynced local edits always win.
+- After the first backup the server issues a recovery code
+  (`XXXX-XXXX-XXXX-XXXX`, 16 Crockford base32 characters, 80 random bits).
+  The server keeps only its SHA-256 hash; the app keeps the plain code so it
+  can show it again. The library shows a reminder until the code is saved
+  (shared or confirmed).
+- *Restore a notebook* takes a recovery code: the app uploads its own changes,
+  the server moves the old account's rows into the current anonymous account
+  and transfers the code to it (so the same code works next time), and the
+  app pulls the result. Nothing local is deleted; if the same word exists on
+  both sides, the local entry wins.
+- If the stored session can no longer be refreshed, the install signs in as a
+  new anonymous account, re-uploads everything and gets a new code.
 
-**Limits**
+**Security**
 
-- The device ID is the only credential, so anyone who knows it could read or
-  change that device's backup.
-- A new phone, a factory reset or erasing the iPhone produces a new device ID,
-  so that backup is not restored. Moving data between devices would need
-  accounts.
+- Row-level security on `words`, `quiz_sessions` and `quiz_answers` limits
+  every signed-in user (`authenticated`, anonymous or not) to rows where
+  `user_id = auth.uid()`. The `anon` role has no access at all.
+- `sync_*` functions are `security invoker`, so RLS applies to them too.
+  Only `create_recovery_code` and `redeem_recovery_code` are
+  `security definer`, because moving a backup crosses accounts; they take the
+  caller from `auth.uid()`, never from a parameter.
+- Code hashes and redemption attempts live in the unexposed `private` schema.
+  Redemption is limited to five failed attempts per account per hour, on top
+  of Supabase's per-IP limit on anonymous sign-ins.
+- Anyone holding the recovery code can take over the backup — the app says so
+  next to the code.
+
+**Supabase steps**
+
+```bash
+supabase login
+supabase link --project-ref <project-ref>
+supabase db push --dry-run   # review: applies both files in supabase/migrations
+supabase db push
+```
+
+`20261031000000_anonymous_auth_backup.sql` replaces the earlier device-ID
+backup (`20261030000000_device_sync.sql`, never deployed with a configured
+app). It drops those tables only if they are empty and stops with an error
+otherwise. In the dashboard, also enable anonymous sign-ins and keep the
+per-IP rate limit for them (*Authentication → Rate Limits*). Do not turn on
+CAPTCHA for sign-ins: the app does not send a CAPTCHA token yet.
 
 ## Dictionary integration
 

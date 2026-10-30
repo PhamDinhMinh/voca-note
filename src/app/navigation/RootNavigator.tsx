@@ -10,6 +10,7 @@ import { QuizSetupScreen } from '../../features/quiz/screens/QuizSetupScreen';
 import { QuizPlayScreen } from '../../features/quiz/screens/QuizPlayScreen';
 import { QuizResultsScreen } from '../../features/results/screens/QuizResultsScreen';
 import { ReviewScreen } from '../../features/results/screens/ReviewScreen';
+import { BackupScreen } from '../../features/backup/screens/BackupScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -55,6 +56,7 @@ export function RootNavigator() {
           options={{ gestureEnabled: false, animation: 'fade' }}
         />
         <Stack.Screen name="Review" component={ReviewScreen} />
+        <Stack.Screen name="Backup" component={BackupScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

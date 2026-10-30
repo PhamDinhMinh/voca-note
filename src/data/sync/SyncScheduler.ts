@@ -1,5 +1,3 @@
-import type { SyncEngine } from './SyncEngine';
-
 export const PUSH_DEBOUNCE_MS = 2_000;
 
 type Job = 'push' | 'sync';
@@ -16,7 +14,7 @@ export class SyncScheduler {
   private queued: Job | null = null;
 
   constructor(
-    private readonly engine: Pick<SyncEngine, 'push' | 'sync'>,
+    private readonly engine: { push(): Promise<unknown>; sync(): Promise<unknown> },
     private readonly onError: (error: unknown) => void = () => {},
   ) {}
 
@@ -38,6 +36,31 @@ export class SyncScheduler {
       this.timer = null;
     }
     return this.run('sync');
+  }
+
+  /**
+   * Runs `work` once no sync is in flight and keeps others out until it is
+   * done. Unlike scheduled runs, its result and errors reach the caller.
+   */
+  async exclusive<T>(work: () => Promise<T>): Promise<T> {
+    while (this.running) {
+      await this.running;
+    }
+    const result = work();
+    this.running = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    try {
+      return await result;
+    } finally {
+      this.running = null;
+      const next = this.queued;
+      this.queued = null;
+      if (next) {
+        this.run(next);
+      }
+    }
   }
 
   dispose(): void {

@@ -47,12 +47,25 @@ export interface RemoteSnapshot {
   sessions: RemoteQuizSession[];
 }
 
-/** One device's backup on the server. Implementations are bound to a device ID. */
+/** The signed-in account's backup on the server. */
 export interface SyncApi {
   pushWords(words: RemoteWord[]): Promise<void>;
   deleteWords(ids: string[]): Promise<void>;
   pushQuizSessions(sessions: RemoteQuizSession[]): Promise<void>;
   pull(): Promise<RemoteSnapshot>;
+}
+
+export type RedeemResult =
+  | { status: 'restored'; words: number; sessions: number }
+  | { status: 'invalid_code' }
+  | { status: 'rate_limited' };
+
+/** Recovery codes link a backup to a new install. */
+export interface RecoveryApi {
+  /** Issues a new code for the signed-in account, replacing the old one. */
+  createRecoveryCode(): Promise<string>;
+  /** Moves the backup that owns `code` into the signed-in account. */
+  redeemRecoveryCode(code: string): Promise<RedeemResult>;
 }
 
 export class SyncRequestError extends Error {

@@ -23,6 +23,7 @@ describe('runMigrations', () => {
       'deleted_words',
       'quiz_answers',
       'quiz_sessions',
+      'sync_meta',
       'words',
     ]);
     const { rows } = await db.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'");
@@ -65,7 +66,7 @@ describe('runMigrations', () => {
       `INSERT INTO words (id, word, normalized_word, meaning, phonetic, verification_status, created_at, updated_at)
        VALUES ('1', 'cat', 'cat', 'con mèo', NULL, 'unverified', 'a', 'a')`,
     );
-    expect(await runMigrations(db)).toBe(2);
+    expect(await runMigrations(db)).toBe(LATEST_SCHEMA_VERSION);
     const { rows } = await db.execute('SELECT word, synced FROM words');
     expect(rows).toEqual([{ word: 'cat', synced: 0 }]);
     db.close();

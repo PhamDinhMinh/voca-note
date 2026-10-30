@@ -9,17 +9,18 @@ function response(status: number, body = ''): Response {
   } as Response;
 }
 
-function createApi(fetchImpl: jest.Mock) {
+function createApi(fetchImpl: jest.Mock, refreshAccessToken = jest.fn().mockResolvedValue('fresh')) {
   return new SupabaseSyncApi({
     url: 'https://demo.supabase.co/',
     anonKey: 'anon-key',
-    deviceId: 'device-1234',
+    getAccessToken: async () => 'user-jwt',
+    refreshAccessToken,
     fetchImpl,
   });
 }
 
 describe('SupabaseSyncApi', () => {
-  it('calls the RPC endpoint with the device ID and anon key', async () => {
+  it('calls the RPC endpoint as the signed-in user, with no device identifier', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(204));
     await createApi(fetchImpl).deleteWords(['a', 'b']);
 
@@ -29,10 +30,25 @@ describe('SupabaseSyncApi', () => {
     expect(init.method).toBe('POST');
     expect(init.headers).toMatchObject({
       apikey: 'anon-key',
-      Authorization: 'Bearer anon-key',
+      Authorization: 'Bearer user-jwt',
       'Content-Type': 'application/json',
     });
-    expect(JSON.parse(init.body)).toEqual({ p_device_id: 'device-1234', p_ids: ['a', 'b'] });
+    expect(JSON.parse(init.body)).toEqual({ p_ids: ['a', 'b'] });
+  });
+
+  it('refreshes the token once and retries after a 401', async () => {
+    const refresh = jest.fn().mockResolvedValue('fresh-jwt');
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(response(401))
+      .mockResolvedValueOnce(response(204));
+    await createApi(fetchImpl, refresh).pushWords([]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-jwt');
+
+    const stillDenied = jest.fn().mockResolvedValue(response(401));
+    await expect(createApi(stillDenied).pushWords([])).rejects.toMatchObject({ status: 401 });
+    expect(stillDenied).toHaveBeenCalledTimes(2);
   });
 
   it('returns the pulled snapshot', async () => {
@@ -45,6 +61,28 @@ describe('SupabaseSyncApi', () => {
   it('rejects a malformed snapshot', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(200, '{"words":null}'));
     await expect(createApi(fetchImpl).pull()).rejects.toBeInstanceOf(SyncRequestError);
+  });
+
+  it('creates and redeems recovery codes', async () => {
+    const create = jest.fn().mockResolvedValue(response(200, '"ABCD-EFGH-JKMN-PQRS"'));
+    await expect(createApi(create).createRecoveryCode()).resolves.toBe('ABCD-EFGH-JKMN-PQRS');
+
+    const redeem = jest
+      .fn()
+      .mockResolvedValueOnce(response(200, '{"status":"restored","words":3,"sessions":1}'))
+      .mockResolvedValueOnce(response(200, '{"status":"invalid_code"}'))
+      .mockResolvedValueOnce(response(200, '{"status":"rate_limited"}'))
+      .mockResolvedValueOnce(response(200, '{"status":"surprise"}'));
+    const api = createApi(redeem);
+    await expect(api.redeemRecoveryCode('ABCD-EFGH-JKMN-PQRS')).resolves.toEqual({
+      status: 'restored',
+      words: 3,
+      sessions: 1,
+    });
+    expect(JSON.parse(redeem.mock.calls[0][1].body)).toEqual({ p_code: 'ABCD-EFGH-JKMN-PQRS' });
+    await expect(api.redeemRecoveryCode('x')).resolves.toEqual({ status: 'invalid_code' });
+    await expect(api.redeemRecoveryCode('x')).resolves.toEqual({ status: 'rate_limited' });
+    await expect(api.redeemRecoveryCode('x')).rejects.toBeInstanceOf(SyncRequestError);
   });
 
   it('turns HTTP and network failures into SyncRequestError', async () => {

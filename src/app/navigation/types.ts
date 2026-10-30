@@ -10,6 +10,7 @@ export type RootStackParamList = {
   QuizPlay: { mode: QuizMode; questionCount: number };
   QuizResults: { result: QuizResult; saved: boolean };
   Review: { answers: QuizAnswer[] };
+  Backup: undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

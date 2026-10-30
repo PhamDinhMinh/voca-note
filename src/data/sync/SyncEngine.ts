@@ -60,12 +60,16 @@ export class SyncEngine {
     private readonly api: SyncApi,
   ) {}
 
-  /** True when there is nothing local to lose, e.g. right after a reinstall. */
-  async isLocalEmpty(): Promise<boolean> {
-    const { rows } = await this.db.execute(
-      `SELECT (SELECT COUNT(*) FROM words) + (SELECT COUNT(*) FROM quiz_sessions) AS total`,
-    );
-    return Number(rows[0]?.total ?? 0) === 0;
+  /**
+   * Forgets what was uploaded, for when the backup account changes: every
+   * row goes up again and deletions meant for the old account are dropped.
+   */
+  async resetSyncState(): Promise<void> {
+    await this.db.transaction(async tx => {
+      await tx.execute('UPDATE words SET synced = 0');
+      await tx.execute('UPDATE quiz_sessions SET synced = 0');
+      await tx.execute('DELETE FROM deleted_words');
+    });
   }
 
   /** Uploads local changes, then merges the server copy back in. */

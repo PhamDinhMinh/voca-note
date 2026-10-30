@@ -1,0 +1,125 @@
+import React from 'react';
+import { Share } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import App from '../../src/app/App';
+import {
+  createTestServices,
+  FakeBackupService,
+  TestServices,
+} from '../../src/test-utils/testServices';
+
+async function renderApp(services: TestServices) {
+  await render(<App createServices={async () => services} />);
+  await screen.findByTestId('library-screen');
+}
+
+async function withBackup(seed: Array<[string, string]> = []) {
+  const services = await createTestServices(seed);
+  const backup = new FakeBackupService();
+  return { services: { ...services, backup }, backup };
+}
+
+afterEach(() => jest.restoreAllMocks());
+
+describe('backup entry points', () => {
+  it('hides backup when no server is configured', async () => {
+    await renderApp(await createTestServices([['house', 'ngôi nhà']]));
+    expect(screen.queryByTestId('library-backup')).toBeNull();
+    expect(screen.queryByTestId('library-code-reminder')).toBeNull();
+  });
+
+  it('offers a restore from the empty library', async () => {
+    const { services } = await withBackup();
+    await renderApp(services);
+    await fireEvent.press(await screen.findByTestId('library-restore'));
+    expect(await screen.findByTestId('backup-screen')).toBeTruthy();
+  });
+
+  it('reminds people to save their recovery code until they do', async () => {
+    const { services } = await withBackup([['house', 'ngôi nhà']]);
+    await renderApp(services);
+    await fireEvent.press(await screen.findByTestId('library-save-code'));
+
+    expect(await screen.findByTestId('backup-code')).toHaveTextContent('7K3M-QX9T-2B8R-VN4D');
+    await fireEvent.press(screen.getByTestId('backup-code-saved'));
+    await screen.findByTestId('backup-share-code');
+    expect(screen.queryByTestId('backup-code-saved')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('header-back'));
+    await screen.findByTestId('library-screen');
+    expect(screen.queryByTestId('library-code-reminder')).toBeNull();
+  });
+
+  it('counts sharing the code as saving it', async () => {
+    const { services, backup } = await withBackup([['house', 'ngôi nhà']]);
+    jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    await renderApp(services);
+    await fireEvent.press(screen.getByTestId('library-backup'));
+    await fireEvent.press(await screen.findByTestId('backup-share-code'));
+    expect(Share.share).toHaveBeenCalledWith({
+      message: expect.stringContaining('7K3M-QX9T-2B8R-VN4D'),
+    });
+    expect(backup.status.recoveryCodeSaved).toBe(true);
+  });
+});
+
+describe('backup screen', () => {
+  async function openBackup(backup?: (b: FakeBackupService) => void) {
+    const { services, backup: fake } = await withBackup([['house', 'ngôi nhà']]);
+    backup?.(fake);
+    await renderApp(services);
+    await fireEvent.press(screen.getByTestId('library-backup'));
+    await screen.findByTestId('backup-last-sync');
+    return fake;
+  }
+
+  it('backs up on demand', async () => {
+    await openBackup();
+    expect(screen.getByTestId('backup-last-sync')).toHaveTextContent('Not backed up yet');
+    await fireEvent.press(screen.getByTestId('backup-sync'));
+    expect(await screen.findByText('Backed up')).toBeTruthy();
+    expect(screen.getByTestId('backup-last-sync')).toHaveTextContent(/Last backed up/);
+  });
+
+  it('explains a failed backup without alarming', async () => {
+    await openBackup(b => (b.syncError = new Error('offline')));
+    await fireEvent.press(screen.getByTestId('backup-sync'));
+    expect(await screen.findByText("Couldn't reach the backup server")).toBeTruthy();
+    expect(screen.getByText(/Your words are safe on this device/)).toBeTruthy();
+  });
+
+  it('shows where the code will appear before the first backup', async () => {
+    await openBackup(b => (b.status.recoveryCode = null));
+    expect(screen.getByTestId('backup-code-pending')).toBeTruthy();
+    expect(screen.queryByTestId('backup-share-code')).toBeNull();
+  });
+
+  it('checks the code format before contacting the server', async () => {
+    const backup = await openBackup();
+    expect(screen.getByTestId('backup-restore')).toBeDisabled();
+    await fireEvent.changeText(screen.getByTestId('backup-restore-input'), 'abc');
+    await fireEvent.press(screen.getByTestId('backup-restore'));
+    expect(screen.getByText(/A recovery code has 16 letters and digits/)).toBeTruthy();
+    expect(backup.restored).toEqual([]);
+  });
+
+  it('restores from a recovery code', async () => {
+    const backup = await openBackup();
+    await fireEvent.changeText(screen.getByTestId('backup-restore-input'), '7k3m qx9t 2b8r vn4d');
+    await fireEvent.press(screen.getByTestId('backup-restore'));
+    expect(await screen.findByText('Notebook restored')).toBeTruthy();
+    expect(screen.getByText(/Added 2 words and 1 quiz from your backup/)).toBeTruthy();
+    expect(backup.restored).toEqual(['7k3m qx9t 2b8r vn4d']);
+  });
+
+  it('reports an unknown code and rate limiting', async () => {
+    const backup = await openBackup(b => (b.restoreResult = { status: 'invalid_code' }));
+    await fireEvent.changeText(screen.getByTestId('backup-restore-input'), '7K3M-QX9T-2B8R-VN4D');
+    await fireEvent.press(screen.getByTestId('backup-restore'));
+    expect(await screen.findByText(/doesn't match any backup/)).toBeTruthy();
+
+    backup.restoreResult = { status: 'rate_limited' };
+    await fireEvent.press(screen.getByTestId('backup-restore'));
+    expect(await screen.findByText('Too many attempts')).toBeTruthy();
+  });
+});

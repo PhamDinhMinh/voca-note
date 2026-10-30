@@ -197,7 +197,6 @@ describe('SyncEngine', () => {
 
     const reinstalled = await createMigratedTestDatabase();
     const restored = new SyncEngine(reinstalled, server);
-    expect(await restored.isLocalEmpty()).toBe(true);
     expect(await restored.sync()).toMatchObject({ pulledWords: 2, pulledSessions: 1, pushedWords: 0 });
 
     const restoredWords = await new SqliteVocabularyRepository(reinstalled).list();
