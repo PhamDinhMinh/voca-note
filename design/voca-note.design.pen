@@ -1,5 +1,5 @@
 {
-  "version": "2.19",
+  "version": "2.21",
   "children": [
     {
       "type": "frame",
@@ -291,7 +291,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/01-library.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -311,7 +311,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/02-add-word.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -331,7 +331,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/03-add-word-no-translation.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -351,7 +351,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/04-edit-word.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -371,7 +371,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/05-quiz-setup.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -391,7 +391,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/06-quiz-question.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -411,7 +411,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/07-quiz-feedback.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -431,7 +431,7 @@
         "type": "image",
         "enabled": true,
         "url": "screens/08-results.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
@@ -451,12 +451,127 @@
         "type": "image",
         "enabled": true,
         "url": "screens/09-review.png",
-        "mode": "fill"
+        "mode": "cover"
       },
       "cornerRadius": 24,
       "stroke": "#E9E3D7",
       "strokeWidth": 1,
       "layout": "none"
+    },
+    {
+      "type": "frame",
+      "id": "NK7oT",
+      "x": 0,
+      "y": -1144,
+      "name": "App Icon / 1024",
+      "clip": true,
+      "width": 1024,
+      "height": 1024,
+      "fill": "#1E2A78",
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "W4iQV",
+          "x": 192,
+          "y": 192,
+          "name": "Logo Mark",
+          "clip": true,
+          "width": 640,
+          "height": 640,
+          "layout": "none",
+          "children": [
+            {
+              "type": "path",
+              "id": "jgPKd",
+              "x": 394.46399999999994,
+              "y": 318.35687,
+              "geometry": "M134.23999 0.79007l-78.79999 19.11999-55.44 110.08002c45.84-11.28 100.64001-25.44 133.20001-34.56 12.87998-3.60001 23.19998-12.08002 29.19998-23.67999l8.08002-15.68002c16-32.16-5.67999-61.28-36.24002-55.28z",
+              "fill": "#FDD943",
+              "width": 228.65895,
+              "height": 168.98713000000004
+            },
+            {
+              "type": "path",
+              "id": "piwhj",
+              "x": 21.312000000000012,
+              "y": 408.928,
+              "geometry": "M142.56 0c-39.12001 11.36002-83.6 25.76001-113.2 36.23999-17.52 6.48001-29.36 22.72-29.36 41.84003 0 15.51999 8.32 25.91998 18.96 29.91998 6.8 13.92001 24.08 20.72003 39.52 15.36002 38.64-14.56003 88.64-29.52002 126.72001-39.36002l-42.64001-84z",
+              "fill": "#FDD943",
+              "width": 240.76,
+              "height": 162.747
+            },
+            {
+              "type": "path",
+              "id": "C4l8GY",
+              "x": 61.16662000000002,
+              "y": 60.30049999999997,
+              "geometry": "M357.90253 0.015l-27.51996 0c-15.92005 0-30.32001 9.12-36.88001 23.52l-91.52 200.63999c-1.52002 3.04001-5.04001 3.04001-6.16 0l-91.12-200.63999c-6.88-14.4-21.28-23.52-36.88-23.52l-28.88001 0c-30.23999-0.8-47.67999 30.56001-34.48 55.84l155.28002 308.47999c8 15.35999 23.51999 24.72 39.19998 24.72 16 0 31.51999-9.36001 38.80002-24.72l155.59996-308.47999c13.28003-26.8-3.75995-56.24001-35.44-55.84z",
+              "fill": "#FAF4E8",
+              "width": 517.2511499999999,
+              "height": 505.7715
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "Gc8kK",
+      "x": 1144,
+      "y": -1144,
+      "name": "App Icon / Round",
+      "clip": true,
+      "width": 1024,
+      "height": 1024,
+      "fill": "#1E2A78",
+      "cornerRadius": 512,
+      "layout": "none",
+      "children": [
+        {
+          "type": "frame",
+          "id": "RXZ3y",
+          "x": 192,
+          "y": 192,
+          "name": "Logo Mark",
+          "clip": true,
+          "width": 640,
+          "height": 640,
+          "layout": "none",
+          "children": [
+            {
+              "type": "path",
+              "id": "zlb9U",
+              "x": 394.46399999999994,
+              "y": 318.35687,
+              "geometry": "M134.23999 0.79007l-78.79999 19.11999-55.44 110.08002c45.84-11.28 100.64001-25.44 133.20001-34.56 12.87998-3.60001 23.19998-12.08002 29.19998-23.67999l8.08002-15.68002c16-32.16-5.67999-61.28-36.24002-55.28z",
+              "fill": "#FDD943",
+              "width": 228.65895,
+              "height": 168.98713000000004
+            },
+            {
+              "type": "path",
+              "id": "O6nMZr",
+              "x": 21.312000000000012,
+              "y": 408.928,
+              "geometry": "M142.56 0c-39.12001 11.36002-83.6 25.76001-113.2 36.23999-17.52 6.48001-29.36 22.72-29.36 41.84003 0 15.51999 8.32 25.91998 18.96 29.91998 6.8 13.92001 24.08 20.72003 39.52 15.36002 38.64-14.56003 88.64-29.52002 126.72001-39.36002l-42.64001-84z",
+              "fill": "#FDD943",
+              "width": 240.76,
+              "height": 162.747
+            },
+            {
+              "type": "path",
+              "id": "YTwGV",
+              "x": 61.16662000000002,
+              "y": 60.30049999999997,
+              "geometry": "M357.90253 0.015l-27.51996 0c-15.92005 0-30.32001 9.12-36.88001 23.52l-91.52 200.63999c-1.52002 3.04001-5.04001 3.04001-6.16 0l-91.12-200.63999c-6.88-14.4-21.28-23.52-36.88-23.52l-28.88001 0c-30.23999-0.8-47.67999 30.56001-34.48 55.84l155.28002 308.47999c8 15.35999 23.51999 24.72 39.19998 24.72 16 0 31.51999-9.36001 38.80002-24.72l155.59996-308.47999c13.28003-26.8-3.75995-56.24001-35.44-55.84z",
+              "fill": "#FAF4E8",
+              "width": 517.2511499999999,
+              "height": 505.7715
+            }
+          ]
+        }
+      ]
     }
   ],
   "variables": {
