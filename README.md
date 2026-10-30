@@ -97,7 +97,7 @@ src/
   shared/         Reusable UI components, hooks, utilities
   test-utils/     better-sqlite3 adapter and test service factory
 __tests__/        Jest suites (domain, data, features)
-design/           Pencil design file (tokens, components, screen board)
+design/           Pencil design file (tokens, components, screen board, app icon)
   screens/        Captures of every V1 screen, shown on the Pencil board
 ```
 
