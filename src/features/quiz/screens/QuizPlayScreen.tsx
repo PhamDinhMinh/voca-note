@@ -135,6 +135,16 @@ function QuizGame({ mode, questions, onFinished, onQuit }: GameProps) {
         >
           {question.prompt}
         </AppText>
+        {question.partOfSpeech ? (
+          <AppText
+            variant="caption"
+            color={colors.inkMuted}
+            align="center"
+            testID="quiz-prompt-pos"
+          >
+            {question.partOfSpeech}
+          </AppText>
+        ) : null}
       </View>
 
       <View style={styles.grid}>

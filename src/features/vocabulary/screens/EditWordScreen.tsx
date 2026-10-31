@@ -6,11 +6,21 @@ import { useServices } from '../../../app/services';
 import { colors, radii, spacing } from '../../../app/theme/tokens';
 import {
   DuplicateWordError,
+  PartOfSpeech,
+  SaveOptions,
+  SimilarEntryError,
   VerificationStatus,
   Vocabulary,
   VocabularyValidationError,
 } from '../../../domain/vocabulary/types';
-import { cleanMeaning, cleanWord, validateMeaning, validateWord } from '../../../domain/vocabulary/validation';
+import { partOfSpeechLabel } from '../../../domain/vocabulary/partOfSpeech';
+import {
+  cleanMeaning,
+  cleanWord,
+  normalizeWord,
+  validateMeaning,
+  validateWord,
+} from '../../../domain/vocabulary/validation';
 import { AppText } from '../../../shared/components/AppText';
 import { Banner } from '../../../shared/components/Banner';
 import { Button } from '../../../shared/components/Button';
@@ -19,6 +29,7 @@ import { FormLayout } from '../../../shared/components/FormLayout';
 import { Screen } from '../../../shared/components/Screen';
 import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { TextField } from '../../../shared/components/TextField';
+import { PartOfSpeechPicker } from '../components/PartOfSpeechPicker';
 
 const STATUS_COPY: Record<VerificationStatus, { label: string; icon: typeof BookCheck }> = {
   dictionary_match: { label: 'Meaning picked from dictionary suggestions', icon: BookCheck },
@@ -38,6 +49,9 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [word, setWord] = useState('');
   const [meaning, setMeaning] = useState('');
+  const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech | null>(null);
+  /** Entries this edit would nearly duplicate; saving needs a confirmation. */
+  const [similar, setSimilar] = useState<Vocabulary[] | null>(null);
   const [wordError, setWordError] = useState<string | null>(null);
   const [meaningError, setMeaningError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,6 +72,7 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
         setState({ status: 'ready', entry });
         setWord(entry.word);
         setMeaning(entry.meaning);
+        setPartOfSpeech(entry.partOfSpeech);
       })
       .catch(() => active && setState({ status: 'error' }));
     return () => {
@@ -90,11 +105,14 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
   }
 
   const { entry } = state;
-  const changed = cleanWord(word) !== entry.word || cleanMeaning(meaning) !== entry.meaning;
+  const changed =
+    cleanWord(word) !== entry.word ||
+    cleanMeaning(meaning) !== entry.meaning ||
+    partOfSpeech !== entry.partOfSpeech;
   const status = STATUS_COPY[entry.verificationStatus];
   const StatusIcon = status.icon;
 
-  const onSave = async () => {
+  const onSave = async (options: SaveOptions = {}) => {
     const wordResult = validateWord(word);
     const meaningResult = validateMeaning(meaning);
     setWordError(wordResult.ok ? null : wordResult.error);
@@ -104,12 +122,21 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
     }
     setBusy(true);
     setFormError(null);
+    setSimilar(null);
     try {
-      await vocabulary.update(entry.id, { word: wordResult.value, meaning: meaningResult.value });
+      await vocabulary.update(
+        entry.id,
+        { word: wordResult.value, meaning: meaningResult.value, partOfSpeech },
+        options,
+      );
       navigation.goBack();
     } catch (error) {
       if (error instanceof DuplicateWordError) {
-        setWordError(`“${error.word}” is already in your notebook.`);
+        setWordError(
+          `“${error.word}” with this meaning and part of speech is already in your notebook.`,
+        );
+      } else if (error instanceof SimilarEntryError) {
+        setSimilar(error.existing);
       } else if (error instanceof VocabularyValidationError) {
         (error.field === 'word' ? setWordError : setMeaningError)(error.message);
       } else {
@@ -152,7 +179,7 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
             <Button
               label="Save changes"
               icon={Check}
-              onPress={onSave}
+              onPress={() => onSave()}
               loading={busy}
               disabled={!changed}
               testID="edit-save"
@@ -181,10 +208,11 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
           onChangeText={text => {
             setWord(text);
             setWordError(null);
+            setSimilar(null);
           }}
           error={wordError}
           hint={
-            cleanWord(word).toLowerCase() !== entry.normalizedWord
+            normalizeWord(word) !== entry.normalizedWord
               ? 'Changing the word marks it as not dictionary-checked.'
               : undefined
           }
@@ -199,13 +227,42 @@ export function EditWordScreen({ navigation, route }: RootScreenProps<'EditWord'
           onChangeText={text => {
             setMeaning(text);
             setMeaningError(null);
+            setSimilar(null);
           }}
           error={meaningError}
           maxLength={200}
           returnKeyType="done"
-          onSubmitEditing={onSave}
+          onSubmitEditing={() => onSave()}
           testID="edit-meaning-input"
         />
+        <PartOfSpeechPicker
+          value={partOfSpeech}
+          onChange={value => {
+            setPartOfSpeech(value);
+            setWordError(null);
+            setSimilar(null);
+          }}
+        />
+        {similar ? (
+          <Banner
+            tone="info"
+            testID="edit-similar"
+            title="This meaning is already saved for this word"
+            message={`Saved as: ${similar
+              .map(e => `${partOfSpeechLabel(e.partOfSpeech)} · ${e.meaning}`)
+              .join('; ')}. Save this entry as well?`}
+            action={
+              <Button
+                label="Save anyway"
+                variant="ghost"
+                compact
+                style={styles.inlineAction}
+                onPress={() => onSave({ allowSimilar: true })}
+                testID="edit-save-anyway"
+              />
+            }
+          />
+        ) : null}
         {formError ? <Banner tone="error" message={formError} testID="edit-error" /> : null}
       </FormLayout>
     </Screen>
@@ -228,5 +285,11 @@ const styles = StyleSheet.create({
   },
   statusText: {
     flex: 1,
+  },
+  inlineAction: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 0,
+    minHeight: 40,
+    marginTop: spacing.xs,
   },
 });

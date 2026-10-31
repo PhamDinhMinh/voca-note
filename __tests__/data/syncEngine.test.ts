@@ -9,6 +9,7 @@ import type {
 } from '../../src/data/sync/types';
 import type { SqlDatabase } from '../../src/data/database/types';
 import type { QuizResult } from '../../src/domain/quiz/types';
+import { DuplicateWordError } from '../../src/domain/vocabulary/types';
 import { createMigratedTestDatabase } from '../../src/test-utils/sqliteTestDatabase';
 
 /** In-memory stand-in for one device's rows behind the sync_* functions. */
@@ -58,12 +59,19 @@ class FakeServer implements SyncApi {
   }
 }
 
-function remoteWord(id: string, word: string, meaning: string, updatedAt: string): RemoteWord {
+function remoteWord(
+  id: string,
+  word: string,
+  meaning: string,
+  updatedAt: string,
+  partOfSpeech: RemoteWord['part_of_speech'] = null,
+): RemoteWord {
   return {
     id,
     word,
     normalized_word: word.toLowerCase(),
     meaning,
+    part_of_speech: partOfSpeech,
     phonetic: null,
     verification_status: 'unverified',
     created_at: '2026-10-01T00:00:00.000Z',
@@ -224,8 +232,9 @@ describe('SyncEngine', () => {
     expect((await words.getById(run.id))?.meaning).toBe('chạy nhanh');
   });
 
-  it('keeps a word re-added before the restore and drops the server duplicate', async () => {
-    server.words.set('old-id', remoteWord('old-id', 'house', 'nhà cũ', '2026-10-01T00:00:00.000Z'));
+  it('keeps a meaning re-added before the restore and drops the server\'s exact duplicate', async () => {
+    // Same word, word class and meaning, written differently.
+    server.words.set('old-id', remoteWord('old-id', 'house', 'Ngôi  nhà', '2026-10-01T00:00:00.000Z'));
     const mine = await words.add({ word: 'House', meaning: 'ngôi nhà', verificationStatus: 'unverified' });
 
     await engine.sync();
@@ -234,6 +243,139 @@ describe('SyncEngine', () => {
 
     await engine.sync();
     expect([...server.words.keys()]).toEqual([mine.id]);
+  });
+
+  it('treats differently placed Vietnamese tone marks as the same meaning', async () => {
+    server.words.set('old-id', remoteWord('old-id', 'peace', 'hoà bình', '2026-10-01T00:00:00.000Z'));
+    const mine = await words.add({ word: 'peace', meaning: 'hòa bình', verificationStatus: 'unverified' });
+    await engine.sync();
+    expect((await words.list()).map(w => w.id)).toEqual([mine.id]);
+    // The local entry keeps the spelling the user chose.
+    expect((await words.getById(mine.id))?.meaning).toBe('hòa bình');
+  });
+
+  it('keeps every other meaning of a word re-added before the restore', async () => {
+    server.words.set('old-id', remoteWord('old-id', 'house', 'nhà cũ', '2026-10-01T00:00:00.000Z'));
+    const mine = await words.add({ word: 'House', meaning: 'ngôi nhà', verificationStatus: 'unverified' });
+
+    await engine.sync();
+    await engine.sync();
+    expect((await words.list()).map(w => w.id).sort()).toEqual([mine.id, 'old-id'].sort());
+    expect([...server.words.keys()].sort()).toEqual([mine.id, 'old-id'].sort());
+  });
+
+  it('never merges entries that differ only in word class', async () => {
+    server.words.set('verb', remoteWord('verb', 'run', 'chạy', '2026-10-01T00:00:00.000Z', 'verb'));
+    const unclassified = await words.add({ word: 'run', meaning: 'chạy', verificationStatus: 'unverified' });
+    // The user confirmed a second, classified entry (see SimilarEntryError).
+    const noun = await words.add(
+      { word: 'run', meaning: 'chạy', partOfSpeech: 'noun', verificationStatus: 'unverified' },
+      { allowSimilar: true },
+    );
+
+    await engine.sync();
+    await engine.sync();
+    const ids = [unclassified.id, noun.id, 'verb'].sort();
+    expect((await words.list()).map(w => w.id).sort()).toEqual(ids);
+    expect([...server.words.keys()].sort()).toEqual(ids);
+  });
+
+  it('keeps an exact duplicate that backed-up quiz history points at', async () => {
+    server.words.set('old-id', remoteWord('old-id', 'house', 'ngôi nhà', '2026-10-01T00:00:00.000Z'));
+    const session = quizResult('session-1', 'old-id');
+    server.sessions.set('session-1', {
+      id: session.sessionId,
+      mode: session.mode,
+      question_count: 1,
+      correct_count: 1,
+      total_score: 900,
+      started_at: session.startedAt,
+      completed_at: session.completedAt,
+      answers: [
+        {
+          id: 'answer-1',
+          word_id: 'old-id',
+          question_index: 0,
+          question_type: 'en_to_vi',
+          prompt: 'house',
+          selected_answer: 'ngôi nhà',
+          correct_answer: 'ngôi nhà',
+          is_correct: true,
+          response_time_ms: 3_000,
+          points: 900,
+          answered_at: '2026-10-29T10:00:03.000Z',
+        },
+      ],
+    });
+    const mine = await words.add({ word: 'house', meaning: 'ngôi nhà', verificationStatus: 'unverified' });
+
+    await engine.sync();
+    await engine.sync();
+    expect((await words.list()).map(w => w.id).sort()).toEqual([mine.id, 'old-id'].sort());
+    expect(server.words.has('old-id')).toBe(true);
+    expect(await history.getResult('session-1')).toMatchObject({
+      answers: [{ wordId: 'old-id', prompt: 'house' }],
+    });
+  });
+
+  it('restores several meanings and word classes of one word into a fresh install', async () => {
+    const verb = await words.add({ word: 'run', meaning: 'chạy', partOfSpeech: 'verb', verificationStatus: 'unverified' });
+    const noun = await words.add({ word: 'run', meaning: 'cuộc chạy', partOfSpeech: 'noun', verificationStatus: 'unverified' });
+    const plain = await words.add({ word: 'run', meaning: 'điều hành', verificationStatus: 'unverified' });
+    await engine.sync();
+    expect(server.words.get(verb.id)?.part_of_speech).toBe('verb');
+    expect(server.words.get(plain.id)?.part_of_speech).toBeNull();
+
+    const reinstalled = await createMigratedTestDatabase();
+    expect(await new SyncEngine(reinstalled, server).sync()).toMatchObject({ pulledWords: 3, pushedWords: 0 });
+    const restored = new SqliteVocabularyRepository(reinstalled);
+    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+    expect((await restored.findSenses('RUN')).sort(byId)).toEqual([verb, noun, plain].sort(byId));
+    // Duplicate detection works on restored rows.
+    await expect(
+      restored.add({ word: 'run', meaning: 'Cuộc chạy', partOfSpeech: 'noun', verificationStatus: 'unverified' }),
+    ).rejects.toBeInstanceOf(DuplicateWordError);
+    reinstalled.close();
+  });
+
+  it('uploads a word class changed while offline once the server is reachable', async () => {
+    const run = await words.add({ word: 'run', meaning: 'chạy', verificationStatus: 'unverified' });
+    await engine.sync();
+    await words.update(run.id, { partOfSpeech: 'verb' });
+    server.failNext = true;
+    await expect(engine.sync()).rejects.toThrow('offline');
+    expect(await syncedFlags(db, 'words')).toEqual({ [run.id]: 0 });
+
+    await engine.sync();
+    expect(server.words.get(run.id)?.part_of_speech).toBe('verb');
+    expect(await syncedFlags(db, 'words')).toEqual({ [run.id]: 1 });
+  });
+
+  it('applies a newer word class from the server, including clearing it', async () => {
+    const run = await words.add({ word: 'run', meaning: 'chạy', partOfSpeech: 'verb', verificationStatus: 'unverified' });
+    await engine.sync();
+    server.words.set(run.id, remoteWord(run.id, 'run', 'chạy', '2999-01-01T00:00:00.000Z', null));
+    await engine.pull();
+    expect((await words.getById(run.id))?.partOfSpeech).toBeNull();
+  });
+
+  it('distrusts server keys and unknown word classes', async () => {
+    server.words.set('w1', {
+      ...remoteWord('w1', 'Run', 'Chạy', '2026-10-01T00:00:00.000Z'),
+      normalized_word: 'something else',
+      part_of_speech: 'verbish' as RemoteWord['part_of_speech'],
+    });
+    // A server from before word classes sends no part_of_speech at all.
+    const legacy = remoteWord('w2', 'cat', 'con mèo', '2026-10-01T00:00:00.000Z');
+    delete legacy.part_of_speech;
+    server.words.set('w2', legacy);
+    await engine.pull();
+
+    expect(await words.getById('w1')).toMatchObject({ normalizedWord: 'run', partOfSpeech: null });
+    expect(await words.getById('w2')).toMatchObject({ partOfSpeech: null });
+    await expect(
+      words.add({ word: 'run', meaning: 'chạy', verificationStatus: 'unverified' }),
+    ).rejects.toBeInstanceOf(DuplicateWordError);
   });
 
   it('re-uploads synced rows the server has lost', async () => {

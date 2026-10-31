@@ -66,6 +66,27 @@ afterEach(() => {
 });
 
 describe('quiz setup', () => {
+  it('works out the playable round per mode when one word has many meanings', async () => {
+    // Four meanings of "run" plus two words: only "cat" and "dog" can be
+    // asked English → Vietnamese, and nothing Vietnamese → English.
+    const services = await createTestServices([
+      ['run', 'chạy', 'verb'],
+      ['run', 'cuộc chạy', 'noun'],
+      ['run', 'điều hành', 'verb'],
+      ['run', 'vận hành', 'verb'],
+      ['cat', 'con mèo', 'noun'],
+      ['dog', 'con chó', 'noun'],
+    ]);
+    await render(<App createServices={async () => services} />);
+    await screen.findByTestId('library-screen');
+    await fireEvent.press(screen.getByTestId('library-quiz'));
+    expect(await screen.findByTestId('quiz-question-total')).toHaveTextContent('2');
+    await fireEvent.press(screen.getByTestId('mode-vi_to_en'));
+    expect(await screen.findByTestId('quiz-insufficient')).toBeTruthy();
+    expect(screen.getByText(/belong to too few words for this mode/)).toBeTruthy();
+    expect(screen.getByTestId('quiz-start')).toBeDisabled();
+  });
+
   it('explains when there are not enough words and disables Start', async () => {
     const services = await createTestServices(SEED.slice(0, 2));
     await render(<App createServices={async () => services} />);
@@ -251,5 +272,32 @@ describe('quiz gameplay', () => {
     const stored = await services.quizHistory.getResult(session.id);
     expect(stored?.answers).toHaveLength(10);
     expect(stored?.answers.filter(a => a.outcome === 'incorrect')).toHaveLength(5);
+  });
+});
+
+describe('quiz with several meanings and word classes', () => {
+  it('shows the word class with the prompt and keeps one correct answer per question', async () => {
+    const services = await createTestServices([
+      ...SEED.slice(0, 6).map(([w, m]) => [w, m, 'noun'] as [string, string, 'noun']),
+      ['run', 'điều hành', 'verb'],
+      ['light', 'nhẹ', 'adjective'],
+      ['light', 'ánh sáng', 'noun'],
+    ]);
+    const all = await services.vocabulary.list();
+    await startQuiz(services);
+    for (let i = 0; i < all.length; i++) {
+      const prompt = currentPrompt();
+      const senses = all.filter(w => w.word === prompt);
+      const shown = [0, 1, 2, 3].map(t =>
+        (screen.getByTestId(`answer-${t}`).props.accessibilityLabel as string).slice(3),
+      );
+      const correct = shown.filter(text => senses.some(w => w.meaning === text));
+      expect(correct).toHaveLength(1);
+      const target = senses.find(w => w.meaning === correct[0])!;
+      expect(screen.getByTestId('quiz-prompt-pos')).toHaveTextContent(target.partOfSpeech!);
+      await fireEvent.press(screen.getByTestId(`answer-${tileIndexFor(correct[0])}`));
+      await advance(FEEDBACK_MS);
+    }
+    expect(await screen.findByTestId('quiz-results-screen')).toBeTruthy();
   });
 });

@@ -1,8 +1,27 @@
-import type { SqlDatabase } from './types';
+import type { SqlDatabase, SqlExecutor } from './types';
+import { normalizeMeaning, normalizeWord } from '../../domain/vocabulary/validation';
 
 export interface Migration {
   version: number;
   statements: string[];
+  /** Data changes SQL alone cannot make; runs after `statements`, in the same transaction. */
+  up?: (tx: SqlExecutor) => Promise<void>;
+}
+
+/**
+ * Fills in the duplicate-detection keys of every saved word. SQLite's lower()
+ * only folds ASCII, so the keys are computed with the app's own functions.
+ * Only the keys change; what the user wrote, timestamps and sync flags stay.
+ */
+async function backfillComparisonKeys(tx: SqlExecutor): Promise<void> {
+  const { rows } = await tx.execute('SELECT id, word, meaning FROM words');
+  for (const row of rows) {
+    await tx.execute('UPDATE words SET normalized_word = ?, normalized_meaning = ? WHERE id = ?', [
+      normalizeWord(String(row.word)),
+      normalizeMeaning(String(row.meaning)),
+      String(row.id),
+    ]);
+  }
 }
 
 /**
@@ -82,6 +101,24 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    // Several meanings per word, each with an optional word class. A
+    // duplicate is now the same word, word class and meaning, checked by the
+    // repository. The old one-row-per-word index goes; it can't express
+    // "unclassified" as a value of its own, and a restore may legitimately
+    // bring back two identical rows that quiz history still points at.
+    // Existing rows stay as they are, unclassified (NULL).
+    version: 4,
+    statements: [
+      `ALTER TABLE words ADD COLUMN part_of_speech TEXT
+        CHECK (part_of_speech IS NULL OR part_of_speech IN ('noun', 'verb', 'adjective',
+          'adverb', 'pronoun', 'preposition', 'conjunction', 'interjection', 'phrase', 'other'))`,
+      "ALTER TABLE words ADD COLUMN normalized_meaning TEXT NOT NULL DEFAULT ''",
+      'DROP INDEX idx_words_normalized_word',
+      'CREATE INDEX idx_words_normalized_word ON words (normalized_word, normalized_meaning)',
+    ],
+    up: backfillComparisonKeys,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
@@ -106,6 +143,7 @@ export async function runMigrations(
       for (const statement of migration.statements) {
         await tx.execute(statement);
       }
+      await migration.up?.(tx);
       // PRAGMA values cannot be bound; version is a trusted integer.
       await tx.execute(`PRAGMA user_version = ${Math.trunc(migration.version)}`);
     });

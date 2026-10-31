@@ -1,4 +1,5 @@
 import {
+  cleanMeaning,
   cleanWord,
   normalizeMeaning,
   normalizeWord,
@@ -6,6 +7,12 @@ import {
   validateWord,
 } from '../../src/domain/vocabulary/validation';
 import { filterVocabulary, foldForSearch } from '../../src/domain/vocabulary/search';
+import {
+  fromDictionaryPartOfSpeech,
+  parsePartOfSpeech,
+  partOfSpeechLabel,
+  PARTS_OF_SPEECH,
+} from '../../src/domain/vocabulary/partOfSpeech';
 import type { Vocabulary } from '../../src/domain/vocabulary/types';
 
 describe('word validation', () => {
@@ -34,6 +41,14 @@ describe('word validation', () => {
   it('normalizes words for duplicate detection', () => {
     expect(normalizeWord('  HoUse ')).toBe('house');
     expect(normalizeWord('Ice  Cream')).toBe(normalizeWord('ice cream'));
+    expect(normalizeWord('café'.normalize('NFD'))).toBe(normalizeWord('Café'));
+    expect(normalizeWord('ice\u00A0cream')).toBe('ice cream');
+  });
+
+  it('turns full-width letters and ligatures into plain ones and drops invisible characters', () => {
+    expect(validateWord('ｒｕｎ')).toEqual({ ok: true, value: 'run' });
+    expect(cleanWord('ﬁx')).toBe('fix');
+    expect(validateWord('ho\u200Buse\uFEFF')).toEqual({ ok: true, value: 'house' });
   });
 });
 
@@ -49,6 +64,34 @@ describe('meaning validation', () => {
   it('compares meanings case-insensitively but diacritic-sensitively', () => {
     expect(normalizeMeaning('Đẹp')).toBe(normalizeMeaning('đẹp'));
     expect(normalizeMeaning('bàn')).not.toBe(normalizeMeaning('bán'));
+    expect(normalizeMeaning('ban')).not.toBe(normalizeMeaning('bàn'));
+    expect(normalizeMeaning('dep')).not.toBe(normalizeMeaning('đẹp'));
+  });
+
+  it.each([
+    ['hòa', 'hoà'],
+    ['hòa bình', 'HOÀ BÌNH'],
+    ['thủy', 'thuỷ'],
+    ['hòe', 'hoè'],
+    ['khỏe mạnh', 'khoẻ mạnh'],
+    ['lũy', 'luỹ'],
+    ['tùy, thuộc', 'tuỳ, thuộc'],
+  ])('treats tone placement %p and %p as the same meaning', (a, b) => {
+    expect(normalizeMeaning(a)).toBe(normalizeMeaning(b));
+  });
+
+  it('ignores Unicode form, width, invisible characters and spacing in meanings', () => {
+    const key = normalizeMeaning('ngôi nhà');
+    expect(normalizeMeaning('ngôi nhà'.normalize('NFD'))).toBe(key);
+    expect(normalizeMeaning('  ngôi\t\n nhà ')).toBe(key);
+    expect(normalizeMeaning('ngôi\u200B nhà')).toBe(key);
+    expect(normalizeMeaning('ｎｇôi nhà')).toBe(key);
+  });
+
+  it('cleans a meaning without changing how the user wrote it', () => {
+    expect(validateMeaning(' hoà  bình ')).toEqual({ ok: true, value: 'hoà bình' });
+    expect(validateMeaning('hòa bình')).toEqual({ ok: true, value: 'hòa bình' });
+    expect(cleanMeaning('nhà'.normalize('NFD'))).toBe('nhà');
   });
 
   it('limits meaning length', () => {
@@ -62,6 +105,7 @@ describe('search', () => {
     word,
     normalizedWord: word.toLowerCase(),
     meaning,
+    partOfSpeech: null,
     phonetic: null,
     verificationStatus: 'unverified',
     createdAt: '',
@@ -81,5 +125,46 @@ describe('search', () => {
 
   it('returns everything for an empty query', () => {
     expect(filterVocabulary(words, '  ')).toHaveLength(3);
+  });
+});
+
+describe('part of speech', () => {
+  it('lists the ten word classes', () => {
+    expect(PARTS_OF_SPEECH).toEqual([
+      'noun',
+      'verb',
+      'adjective',
+      'adverb',
+      'pronoun',
+      'preposition',
+      'conjunction',
+      'interjection',
+      'phrase',
+      'other',
+    ]);
+  });
+
+  it('accepts only known word classes', () => {
+    expect(parsePartOfSpeech('verb')).toBe('verb');
+    expect(parsePartOfSpeech('Verb')).toBeNull();
+    expect(parsePartOfSpeech(null)).toBeNull();
+    expect(parsePartOfSpeech(7)).toBeNull();
+  });
+
+  it('labels unclassified entries', () => {
+    expect(partOfSpeechLabel(null)).toBe('Chưa phân loại');
+    expect(partOfSpeechLabel('noun')).toBe('noun');
+  });
+
+  it.each([
+    ['noun', 'noun'],
+    ['Phrasal verb', 'verb'],
+    ['proper noun', 'noun'],
+    ['idiom', 'phrase'],
+    ['determiner', 'other'],
+    ['symbol', null],
+    [null, null],
+  ])('maps the dictionary’s %p to %p', (input, expected) => {
+    expect(fromDictionaryPartOfSpeech(input)).toBe(expected);
   });
 });

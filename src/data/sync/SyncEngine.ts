@@ -1,5 +1,7 @@
 import type { SqlDatabase, SqlExecutor, SqlRow } from '../database/types';
 import type { VerificationStatus } from '../../domain/vocabulary/types';
+import { parsePartOfSpeech } from '../../domain/vocabulary/partOfSpeech';
+import { normalizeMeaning, normalizeWord } from '../../domain/vocabulary/validation';
 import type { QuestionType, QuizMode } from '../../domain/quiz/types';
 import type { RemoteQuizSession, RemoteSnapshot, RemoteWord, SyncApi } from './types';
 
@@ -7,7 +9,7 @@ import type { RemoteQuizSession, RemoteSnapshot, RemoteWord, SyncApi } from './t
 const BATCH_SIZE = 200;
 
 const WORD_COLUMNS =
-  'id, word, normalized_word, meaning, phonetic, verification_status, created_at, updated_at';
+  'id, word, normalized_word, meaning, part_of_speech, phonetic, verification_status, created_at, updated_at';
 const SESSION_COLUMNS =
   'id, mode, question_count, correct_count, total_score, started_at, completed_at';
 const ANSWER_COLUMNS = `id, word_id, question_index, question_type, prompt, selected_answer,
@@ -31,6 +33,7 @@ function toRemoteWord(row: SqlRow): RemoteWord {
     word: String(row.word),
     normalized_word: String(row.normalized_word),
     meaning: String(row.meaning),
+    part_of_speech: parsePartOfSpeech(row.part_of_speech),
     phonetic: row.phonetic == null ? null : String(row.phonetic),
     verification_status: String(row.verification_status) as VerificationStatus,
     created_at: String(row.created_at),
@@ -189,6 +192,10 @@ export class SyncEngine {
     const pendingDeletes = new Set(
       (await tx.execute('SELECT id FROM deleted_words')).rows.map(r => String(r.id)),
     );
+    // Words the backed-up quiz history points at; those are never dropped.
+    const inHistory = new Set(
+      snapshot.sessions.flatMap(s => s.answers.map(a => a.word_id).filter(id => id != null)),
+    );
     const remoteIds = new Set<string>();
     let changed = 0;
 
@@ -197,53 +204,60 @@ export class SyncEngine {
       if (pendingDeletes.has(remote.id)) {
         continue;
       }
+      // Keys are recomputed here rather than trusted, so they always match
+      // this version's normalization.
+      const partOfSpeech = parsePartOfSpeech(remote.part_of_speech);
+      const normalizedWord = normalizeWord(remote.word);
+      const normalizedMeaning = normalizeMeaning(remote.meaning);
+      const values = [
+        remote.word,
+        normalizedWord,
+        remote.meaning,
+        normalizedMeaning,
+        partOfSpeech,
+        remote.phonetic,
+        remote.verification_status,
+        remote.created_at,
+        remote.updated_at,
+      ];
       const mine = local.get(remote.id);
       if (mine) {
         // Unsynced local edits win; they are pushed on the next sync.
         if (mine.synced && remote.updated_at > mine.updatedAt) {
           await tx.execute(
-            `UPDATE words SET word = ?, normalized_word = ?, meaning = ?, phonetic = ?,
-               verification_status = ?, created_at = ?, updated_at = ?, synced = 1
+            `UPDATE words SET word = ?, normalized_word = ?, meaning = ?, normalized_meaning = ?,
+               part_of_speech = ?, phonetic = ?, verification_status = ?, created_at = ?,
+               updated_at = ?, synced = 1
              WHERE id = ?`,
-            [
-              remote.word,
-              remote.normalized_word,
-              remote.meaning,
-              remote.phonetic,
-              remote.verification_status,
-              remote.created_at,
-              remote.updated_at,
-              remote.id,
-            ],
+            [...values, remote.id],
           );
           changed++;
         }
         continue;
       }
-      const clash = await tx.execute('SELECT id FROM words WHERE normalized_word = ?', [
-        remote.normalized_word,
-      ]);
-      if (clash.rows.length) {
-        // The same word was added again locally before the restore finished.
-        // Keep the local entry and drop the server's duplicate.
-        await tx.execute('INSERT OR REPLACE INTO deleted_words (id, deleted_at) VALUES (?, ?)', [
-          remote.id,
-          new Date().toISOString(),
-        ]);
-        continue;
+      if (!inHistory.has(remote.id)) {
+        const twins = await tx.execute(
+          `SELECT id FROM words
+            WHERE normalized_word = ? AND normalized_meaning = ? AND part_of_speech IS ?`,
+          [normalizedWord, normalizedMeaning, partOfSpeech],
+        );
+        if (twins.rows.some(r => local.has(String(r.id)))) {
+          // The same entry (word, word class and meaning) was added again
+          // locally before the restore finished, and no quiz history needs the
+          // server's copy: keep the local entry and drop that copy. Anything
+          // that differs, even only in word class, is kept as its own entry.
+          await tx.execute('INSERT OR REPLACE INTO deleted_words (id, deleted_at) VALUES (?, ?)', [
+            remote.id,
+            new Date().toISOString(),
+          ]);
+          continue;
+        }
       }
       await tx.execute(
-        `INSERT INTO words (${WORD_COLUMNS}, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-        [
-          remote.id,
-          remote.word,
-          remote.normalized_word,
-          remote.meaning,
-          remote.phonetic,
-          remote.verification_status,
-          remote.created_at,
-          remote.updated_at,
-        ],
+        `INSERT INTO words (id, word, normalized_word, meaning, normalized_meaning, part_of_speech,
+           phonetic, verification_status, created_at, updated_at, synced)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        [remote.id, ...values],
       );
       changed++;
     }

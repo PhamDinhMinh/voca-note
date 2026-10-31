@@ -2,6 +2,7 @@ import type { VocabularyRepository } from '../repositories/VocabularyRepository'
 import type { QuizHistoryRepository } from '../repositories/QuizHistoryRepository';
 import type {
   NewVocabularyInput,
+  SaveOptions,
   Vocabulary,
   VocabularyChanges,
 } from '../../domain/vocabulary/types';
@@ -22,18 +23,18 @@ export class SyncedVocabularyRepository implements VocabularyRepository {
     return this.inner.getById(id);
   }
 
-  findByWord(word: string) {
-    return this.inner.findByWord(word);
+  findSenses(word: string) {
+    return this.inner.findSenses(word);
   }
 
-  async add(input: NewVocabularyInput): Promise<Vocabulary> {
-    const saved = await this.inner.add(input);
+  async add(input: NewVocabularyInput, options?: SaveOptions): Promise<Vocabulary> {
+    const saved = await this.inner.add(input, options);
     this.onWrite();
     return saved;
   }
 
-  async update(id: string, changes: VocabularyChanges): Promise<Vocabulary> {
-    const saved = await this.inner.update(id, changes);
+  async update(id: string, changes: VocabularyChanges, options?: SaveOptions): Promise<Vocabulary> {
+    const saved = await this.inner.update(id, changes, options);
     this.onWrite();
     return saved;
   }

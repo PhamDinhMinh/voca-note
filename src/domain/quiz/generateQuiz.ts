@@ -2,6 +2,7 @@ import type {
   QuestionType,
   QuizConfig,
   QuizGenerationResult,
+  QuizMode,
   QuizQuestion,
   QuizVocabularyItem,
 } from './types';
@@ -10,15 +11,18 @@ import { normalizeMeaning, normalizeWord } from '../vocabulary/validation';
 import { uuidv4 } from '../../shared/utils/uuid';
 
 /**
- * Removes duplicate words and items with empty fields so the engine can trust
- * its input regardless of where it came from.
+ * Removes blank items and repeats of the same word with the same meaning (the
+ * same question twice), so the engine can trust its input regardless of where
+ * it came from. Other meanings of a word stay: each is a question of its own.
  */
 function sanitize(items: QuizVocabularyItem[]): QuizVocabularyItem[] {
   const seen = new Set<string>();
   const result: QuizVocabularyItem[] = [];
   for (const item of items) {
-    const key = normalizeWord(item.word);
-    if (!key || !normalizeMeaning(item.meaning) || seen.has(key)) {
+    const word = normalizeWord(item.word);
+    const meaning = normalizeMeaning(item.meaning);
+    const key = `${word}\u0000${meaning}`;
+    if (!word || !meaning || seen.has(key)) {
       continue;
     }
     seen.add(key);
@@ -27,25 +31,43 @@ function sanitize(items: QuizVocabularyItem[]): QuizVocabularyItem[] {
   return result;
 }
 
+/**
+ * Which meanings each word has and which words share each meaning, across the
+ * whole pool. An option is a valid answer exactly when this says so, which is
+ * what keeps every question to one correct option:
+ * - en_to_vi: any meaning of the prompt word would be correct, so none of the
+ *   word's other meanings may be a distractor;
+ * - vi_to_en: any word with the prompted meaning would be correct, so no word
+ *   with that meaning (in any of its senses) may be a distractor.
+ */
+interface VocabularyIndex {
+  meaningsByWord: Map<string, Set<string>>;
+  wordsByMeaning: Map<string, Set<string>>;
+}
+
+function addTo(map: Map<string, Set<string>>, key: string, value: string) {
+  const set = map.get(key);
+  if (set) {
+    set.add(value);
+  } else {
+    map.set(key, new Set([value]));
+  }
+}
+
+function buildIndex(pool: QuizVocabularyItem[]): VocabularyIndex {
+  const index: VocabularyIndex = { meaningsByWord: new Map(), wordsByMeaning: new Map() };
+  for (const item of pool) {
+    const word = normalizeWord(item.word);
+    const meaning = normalizeMeaning(item.meaning);
+    addTo(index.meaningsByWord, word, meaning);
+    addTo(index.wordsByMeaning, meaning, word);
+  }
+  return index;
+}
+
 /** Number of distinct meanings; two words sharing a meaning count once. */
 export function countDistinctMeanings(items: QuizVocabularyItem[]): number {
   return new Set(sanitize(items).map(i => normalizeMeaning(i.meaning))).size;
-}
-
-/**
- * How many questions a quiz can have. Valid questions need `optionCount`
- * distinct meanings across the library; otherwise a distractor could be a
- * second correct answer.
- */
-export function playableQuestionCount(
-  items: QuizVocabularyItem[],
-  config: Pick<QuizConfig, 'questionCount' | 'optionCount'>,
-): number {
-  const clean = sanitize(items);
-  if (countDistinctMeanings(clean) < config.optionCount) {
-    return 0;
-  }
-  return Math.min(config.questionCount, clean.length);
 }
 
 function answerText(item: QuizVocabularyItem, type: QuestionType): string {
@@ -56,10 +78,63 @@ function answerKey(text: string, type: QuestionType): string {
   return type === 'en_to_vi' ? normalizeMeaning(text) : normalizeWord(text);
 }
 
+/** True when `answer` (an option's text) correctly answers a question about `target`. */
+function isCorrectAnswer(
+  target: QuizVocabularyItem,
+  answer: string,
+  type: QuestionType,
+  index: VocabularyIndex,
+): boolean {
+  return type === 'en_to_vi'
+    ? index.meaningsByWord.get(normalizeWord(target.word))?.has(normalizeMeaning(answer)) === true
+    : index.wordsByMeaning.get(normalizeMeaning(target.meaning))?.has(normalizeWord(answer)) ===
+        true;
+}
+
 /**
- * Picks distractors whose meaning differs from the target's (so none of them
- * is also correct) and whose displayed text is unique among the options.
- * Prefers answers of similar length so they look plausible.
+ * How many different wrong answers the pool offers for `target`: every
+ * distinct meaning (or word) except those that would also be correct.
+ */
+function distractorSupply(
+  target: QuizVocabularyItem,
+  type: QuestionType,
+  index: VocabularyIndex,
+): number {
+  return type === 'en_to_vi'
+    ? index.wordsByMeaning.size - index.meaningsByWord.get(normalizeWord(target.word))!.size
+    : index.meaningsByWord.size - index.wordsByMeaning.get(normalizeMeaning(target.meaning))!.size;
+}
+
+function playableTypes(
+  target: QuizVocabularyItem,
+  mode: QuizMode,
+  optionCount: number,
+  index: VocabularyIndex,
+): QuestionType[] {
+  const wanted: QuestionType[] = mode === 'mixed' ? ['en_to_vi', 'vi_to_en'] : [mode];
+  return wanted.filter(type => distractorSupply(target, type, index) >= optionCount - 1);
+}
+
+/**
+ * How many questions a quiz can have: one per word-and-meaning that can get
+ * `optionCount - 1` wrong answers, none of which is also correct.
+ */
+export function playableQuestionCount(
+  items: QuizVocabularyItem[],
+  config: Pick<QuizConfig, 'questionCount' | 'optionCount'> & { mode?: QuizMode },
+): number {
+  const pool = sanitize(items);
+  const index = buildIndex(pool);
+  const playable = pool.filter(
+    item => playableTypes(item, config.mode ?? 'mixed', config.optionCount, index).length > 0,
+  );
+  return Math.min(config.questionCount, playable.length);
+}
+
+/**
+ * Picks distractors that are not also correct (see VocabularyIndex) and whose
+ * displayed text is unique among the options. Prefers answers of similar
+ * length so they look plausible.
  */
 function pickDistractors(
   target: QuizVocabularyItem,
@@ -67,11 +142,10 @@ function pickDistractors(
   type: QuestionType,
   count: number,
   random: RandomSource,
+  index: VocabularyIndex,
 ): string[] | null {
-  const targetMeaning = normalizeMeaning(target.meaning);
   const targetText = answerText(target, type);
   const usedKeys = new Set([answerKey(targetText, type)]);
-  const usedMeanings = new Set([targetMeaning]);
 
   const ranked = shuffle(pool, random)
     .filter(candidate => candidate.id !== target.id)
@@ -83,13 +157,11 @@ function pickDistractors(
 
   const picked: string[] = [];
   for (const { candidate } of ranked) {
-    const meaning = normalizeMeaning(candidate.meaning);
     const text = answerText(candidate, type);
     const key = answerKey(text, type);
-    if (usedMeanings.has(meaning) || usedKeys.has(key)) {
+    if (usedKeys.has(key) || isCorrectAnswer(target, text, type, index)) {
       continue;
     }
-    usedMeanings.add(meaning);
     usedKeys.add(key);
     picked.push(text);
     if (picked.length === count) {
@@ -99,15 +171,29 @@ function pickDistractors(
   return null;
 }
 
-function questionTypes(mode: QuizConfig['mode'], count: number, random: RandomSource) {
+/**
+ * Gives each target a question type it can be played with. Mixed mode splits
+ * the round in half where it can; a target that only works one way gets that
+ * way.
+ */
+function assignTypes(
+  targetTypes: QuestionType[][],
+  mode: QuizMode,
+  random: RandomSource,
+): QuestionType[] {
   if (mode !== 'mixed') {
-    return Array.from({ length: count }, () => mode);
+    return targetTypes.map(() => mode);
   }
-  const half = Math.ceil(count / 2);
-  const types: QuestionType[] = Array.from({ length: count }, (_, i) =>
-    i < half ? 'en_to_vi' : 'vi_to_en',
+  const types = targetTypes.map(options => (options.length === 1 ? options[0] : null));
+  let enToVi = Math.ceil(types.length / 2) - types.filter(t => t === 'en_to_vi').length;
+  const flexible = shuffle(
+    types.flatMap((t, i) => (t === null ? [i] : [])),
+    random,
   );
-  return shuffle(types, random);
+  for (const i of flexible) {
+    types[i] = enToVi-- > 0 ? 'en_to_vi' : 'vi_to_en';
+  }
+  return types as QuestionType[];
 }
 
 /**
@@ -121,8 +207,12 @@ export function generateQuiz(
   createId: () => string = uuidv4,
 ): QuizGenerationResult {
   const pool = sanitize(items);
-  const total = playableQuestionCount(pool, config);
-  if (total === 0) {
+  const index = buildIndex(pool);
+  const playable = shuffle(pool, random)
+    .map(item => ({ item, types: playableTypes(item, config.mode, config.optionCount, index) }))
+    .filter(entry => entry.types.length > 0)
+    .slice(0, Math.max(0, config.questionCount));
+  if (playable.length === 0) {
     return {
       ok: false,
       reason: 'insufficient_vocabulary',
@@ -131,13 +221,23 @@ export function generateQuiz(
     };
   }
 
-  const targets = shuffle(pool, random).slice(0, total);
-  const types = questionTypes(config.mode, total, random);
+  const types = assignTypes(
+    playable.map(entry => entry.types),
+    config.mode,
+    random,
+  );
   const questions: QuizQuestion[] = [];
 
-  targets.forEach((target, index) => {
-    const type = types[index];
-    const distractors = pickDistractors(target, pool, type, config.optionCount - 1, random);
+  playable.forEach(({ item: target }, i) => {
+    const type = types[i];
+    const distractors = pickDistractors(
+      target,
+      pool,
+      type,
+      config.optionCount - 1,
+      random,
+      index,
+    );
     if (!distractors) {
       return;
     }
@@ -148,6 +248,7 @@ export function generateQuiz(
       wordId: target.id,
       type,
       prompt: type === 'en_to_vi' ? target.word.trim() : target.meaning.trim(),
+      partOfSpeech: target.partOfSpeech ?? null,
       options,
       correctIndex: options.indexOf(correct),
     });
@@ -158,29 +259,25 @@ export function generateQuiz(
 
 /**
  * True when exactly one option answers the question, judged against the
- * whole vocabulary (a distractor sharing the target's meaning would also be
- * correct).
+ * whole vocabulary: another meaning of the prompted word (en_to_vi), or
+ * another word with the prompted meaning (vi_to_en), would also be correct.
  */
 export function isUnambiguous(question: QuizQuestion, items: QuizVocabularyItem[]): boolean {
   const target = items.find(i => i.id === question.wordId);
   if (!target) {
     return false;
   }
+  const index = buildIndex(sanitize(items));
   const keys = question.options.map(o => answerKey(o, question.type));
   if (new Set(keys).size !== keys.length) {
     return false;
   }
-  const targetMeaning = normalizeMeaning(target.meaning);
-  const correctOptions = question.options.filter(option => {
-    if (question.type === 'en_to_vi') {
-      return normalizeMeaning(option) === targetMeaning;
-    }
-    const item = items.find(i => normalizeWord(i.word) === normalizeWord(option));
-    return item !== undefined && normalizeMeaning(item.meaning) === targetMeaning;
-  });
-  return (
-    correctOptions.length === 1 &&
-    answerKey(question.options[question.correctIndex], question.type) ===
-      answerKey(answerText(target, question.type), question.type)
+  const promptKey =
+    question.type === 'en_to_vi' ? normalizeWord(question.prompt) : normalizeMeaning(question.prompt);
+  const targetPromptKey =
+    question.type === 'en_to_vi' ? normalizeWord(target.word) : normalizeMeaning(target.meaning);
+  const correct = question.options.flatMap((option, i) =>
+    isCorrectAnswer(target, option, question.type, index) ? [i] : [],
   );
+  return promptKey === targetPromptKey && correct.length === 1 && correct[0] === question.correctIndex;
 }

@@ -1,3 +1,7 @@
+import type { PartOfSpeech } from './partOfSpeech';
+
+export type { PartOfSpeech } from './partOfSpeech';
+
 /**
  * How much the dictionary backs up a saved entry. The dictionary never
  * guarantees that a Vietnamese meaning is accurate; this only records where
@@ -17,6 +21,8 @@ export interface Vocabulary {
   word: string;
   normalizedWord: string;
   meaning: string;
+  /** null when unclassified. */
+  partOfSpeech: PartOfSpeech | null;
   phonetic: string | null;
   verificationStatus: VerificationStatus;
   createdAt: string;
@@ -26,6 +32,7 @@ export interface Vocabulary {
 export interface NewVocabularyInput {
   word: string;
   meaning: string;
+  partOfSpeech?: PartOfSpeech | null;
   phonetic?: string | null;
   verificationStatus: VerificationStatus;
 }
@@ -33,17 +40,48 @@ export interface NewVocabularyInput {
 export interface VocabularyChanges {
   word?: string;
   meaning?: string;
+  /** null clears the word class; undefined keeps it. */
+  partOfSpeech?: PartOfSpeech | null;
 }
 
+export interface SaveOptions {
+  /** Save even though a SimilarEntryError would be raised (the user confirmed). */
+  allowSimilar?: boolean;
+}
+
+/**
+ * The same word with the same meaning and the same word class (unclassified
+ * counts as a class of its own) is already saved. Never saved twice.
+ */
 export class DuplicateWordError extends Error {
   constructor(public readonly word: string, public readonly existingId: string) {
-    super(`"${word}" is already in your library`);
+    super(`"${word}" with this meaning is already in your library`);
     this.name = 'DuplicateWordError';
   }
 }
 
+/**
+ * The same word and meaning are saved, but exactly one side has no word class:
+ *
+ * - unclassified: the saved entry has none; classifying it is probably what
+ *   the user wants instead of a second entry.
+ * - classified: the new entry has none, while the saved one(s) do.
+ *
+ * Raised unless SaveOptions.allowSimilar is set, so nothing near-duplicate is
+ * created without the user's say.
+ */
+export class SimilarEntryError extends Error {
+  constructor(
+    public readonly kind: 'unclassified' | 'classified',
+    public readonly existing: Vocabulary[],
+  ) {
+    super(`"${existing[0]?.word}" with this meaning is already in your library`);
+    this.name = 'SimilarEntryError';
+  }
+}
+
 export class VocabularyValidationError extends Error {
-  constructor(public readonly field: 'word' | 'meaning', message: string) {
+  constructor(public readonly field: 'word' | 'meaning' | 'partOfSpeech', message: string) {
     super(message);
     this.name = 'VocabularyValidationError';
   }

@@ -31,6 +31,11 @@ export interface SupabaseSyncApiOptions {
  * endpoint (/rest/v1/rpc/<name>) as the signed-in user, so row-level
  * security decides what each call can touch. Plain fetch keeps the app free
  * of the Supabase SDK and its polyfills.
+ *
+ * Word sync uses the _v2 functions, which carry word classes and every
+ * meaning of a word. They only exist once the multiple-meanings migration is
+ * applied; until then sync fails and local changes stay pending rather than
+ * reaching the server without their word class.
  */
 export class SupabaseSyncApi implements SyncApi, RecoveryApi {
   private readonly baseUrl: string;
@@ -44,7 +49,7 @@ export class SupabaseSyncApi implements SyncApi, RecoveryApi {
   }
 
   async pushWords(words: RemoteWord[]): Promise<void> {
-    await this.rpc('sync_push_words', { p_words: words });
+    await this.rpc('sync_push_words_v2', { p_words: words });
   }
 
   async deleteWords(ids: string[]): Promise<void> {
@@ -56,9 +61,9 @@ export class SupabaseSyncApi implements SyncApi, RecoveryApi {
   }
 
   async pull(): Promise<RemoteSnapshot> {
-    const body = (await this.rpc('sync_pull', {})) as Partial<RemoteSnapshot> | null;
+    const body = (await this.rpc('sync_pull_v2', {})) as Partial<RemoteSnapshot> | null;
     if (!body || !Array.isArray(body.words) || !Array.isArray(body.sessions)) {
-      throw new SyncRequestError('Malformed sync_pull response');
+      throw new SyncRequestError('Malformed sync_pull_v2 response');
     }
     return { words: body.words, sessions: body.sessions };
   }

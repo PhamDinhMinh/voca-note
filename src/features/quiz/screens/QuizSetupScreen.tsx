@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { ArrowRightLeft, Languages, Play, Plus, Shuffle } from 'lucide-react-native';
@@ -14,6 +14,7 @@ import {
   parseQuestionCount,
   QUESTION_COUNT_PRESETS,
   QuizMode,
+  QuizVocabularyItem,
 } from '../../../domain/quiz/types';
 import { AppText } from '../../../shared/components/AppText';
 import { Banner } from '../../../shared/components/Banner';
@@ -46,8 +47,7 @@ const MODES: Array<{ mode: QuizMode; title: string; description: string; icon: t
 
 type Availability =
   | { status: 'loading' }
-  /** `maxQuestions` is the longest round the notebook can fill. */
-  | { status: 'ready'; maxQuestions: number; distinctMeanings: number }
+  | { status: 'ready'; items: QuizVocabularyItem[]; distinctMeanings: number }
   | { status: 'error' };
 
 type CountChoice = (typeof QUESTION_COUNT_PRESETS)[number] | 'custom';
@@ -73,10 +73,7 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
           const items = toQuizItems(words);
           setAvailability({
             status: 'ready',
-            maxQuestions: playableQuestionCount(items, {
-              ...DEFAULT_QUIZ_CONFIG,
-              questionCount: Infinity,
-            }),
+            items,
             distinctMeanings: countDistinctMeanings(items),
           });
         })
@@ -92,15 +89,29 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
     }, [vocabulary, quizHistory]),
   );
 
+  // The longest round the notebook can fill in this mode: a word whose
+  // meanings are all its own may work one way round but not the other.
+  const maxQuestions = useMemo(
+    () =>
+      availability.status === 'ready'
+        ? playableQuestionCount(availability.items, {
+            ...DEFAULT_QUIZ_CONFIG,
+            mode,
+            questionCount: Infinity,
+          })
+        : 0,
+    [availability, mode],
+  );
+
   const requestedCount = countChoice === 'custom' ? parseQuestionCount(customCount) : countChoice;
   const customError =
     countChoice === 'custom' && customCount.trim() !== '' && requestedCount === null
       ? `Enter a whole number from ${MIN_QUESTION_COUNT} to ${MAX_QUESTION_COUNT}.`
       : null;
-  const playable = availability.status === 'ready' && availability.maxQuestions > 0;
+  const playable = availability.status === 'ready' && maxQuestions > 0;
   const roundLength =
     availability.status === 'ready' && requestedCount !== null
-      ? Math.min(requestedCount, availability.maxQuestions)
+      ? Math.min(requestedCount, maxQuestions)
       : null;
   const seconds = DEFAULT_QUIZ_CONFIG.timeLimitMs / 1000;
 
@@ -113,14 +124,18 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
         <Banner tone="error" title="Couldn't load your words" message="Please go back and try again." />
       );
     }
-    if (availability.maxQuestions === 0) {
+    if (maxQuestions === 0) {
       const missing = DEFAULT_QUIZ_CONFIG.optionCount - availability.distinctMeanings;
       return (
         <Banner
           testID="quiz-insufficient"
           tone="warning"
           title="Add a few more words first"
-          message={`Each question has ${DEFAULT_QUIZ_CONFIG.optionCount} choices, so you need at least ${DEFAULT_QUIZ_CONFIG.optionCount} words with different meanings. Add ${missing} more to start playing.`}
+          message={
+            missing > 0
+              ? `Each question has ${DEFAULT_QUIZ_CONFIG.optionCount} choices, so you need at least ${DEFAULT_QUIZ_CONFIG.optionCount} words with different meanings. Add ${missing} more to start playing.`
+              : `Each question has ${DEFAULT_QUIZ_CONFIG.optionCount} choices and only one may be right. Your meanings belong to too few words for this mode, so add a few different words or try another mode.`
+          }
           action={
             <Button
               label="Add words"
@@ -170,9 +185,9 @@ export function QuizSetupScreen({ navigation }: RootScreenProps<'QuizSetup'>) {
         {availability.status === 'ready' &&
         playable &&
         requestedCount !== null &&
-        requestedCount > availability.maxQuestions ? (
+        requestedCount > maxQuestions ? (
           <AppText variant="caption" color={colors.inkMuted} testID="quiz-short-round">
-            Your notebook has enough for {availability.maxQuestions} questions. Add more words
+            Your notebook has enough for {maxQuestions} questions. Add more words
             for a full {requestedCount}-question round.
           </AppText>
         ) : null}

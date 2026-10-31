@@ -1,3 +1,5 @@
+import type { PartOfSpeech } from '../vocabulary/partOfSpeech';
+
 /**
  * Storage-agnostic quiz models. Nothing here knows about SQLite or React, so
  * the same shapes can later be produced by a multiplayer server.
@@ -11,6 +13,7 @@ export interface QuizVocabularyItem {
   id: string;
   word: string;
   meaning: string;
+  partOfSpeech?: PartOfSpeech | null;
 }
 
 export interface QuizConfig {
@@ -51,6 +54,8 @@ export interface QuizQuestion {
   type: QuestionType;
   /** English word (en_to_vi) or Vietnamese meaning (vi_to_en). */
   prompt: string;
+  /** Word class of the target, shown with the prompt as context; null if unclassified. */
+  partOfSpeech?: PartOfSpeech | null;
   options: string[];
   correctIndex: number;
 }

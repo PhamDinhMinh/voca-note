@@ -5,6 +5,7 @@ import { colors, radii, spacing } from '../../../app/theme/tokens';
 import { AppText } from '../../../shared/components/AppText';
 import { PressableScale } from '../../../shared/components/PressableScale';
 import type { Vocabulary } from '../../../domain/vocabulary/types';
+import { partOfSpeechLabel } from '../../../domain/vocabulary/partOfSpeech';
 
 export interface WordRowProps {
   item: Vocabulary;
@@ -15,12 +16,12 @@ export const WordRow = React.memo(function WordRowItem({ item, onPress }: WordRo
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${item.word}, ${item.meaning}`}
+      accessibilityLabel={`${item.word}, ${partOfSpeechLabel(item.partOfSpeech)}, ${item.meaning}`}
       accessibilityHint="Opens the word to edit or delete it"
       onPress={() => onPress(item)}
       pressedScale={0.98}
       style={styles.card}
-      testID={`word-row-${item.normalizedWord}`}
+      testID={`word-row-${item.id}`}
     >
       <View style={styles.texts}>
         <View style={styles.titleLine}>
@@ -33,6 +34,13 @@ export const WordRow = React.memo(function WordRowItem({ item, onPress }: WordRo
             </AppText>
           ) : null}
         </View>
+        <AppText
+          variant="caption"
+          color={item.partOfSpeech ? colors.brand : colors.inkFaint}
+          testID={`word-row-pos-${item.id}`}
+        >
+          {partOfSpeechLabel(item.partOfSpeech)}
+        </AppText>
         <AppText color={colors.inkMuted} numberOfLines={2}>
           {item.meaning}
         </AppText>

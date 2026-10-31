@@ -116,7 +116,7 @@ describeLive('Supabase backup (live)', () => {
         ...init,
         headers: { apikey: anonKey!, 'Content-Type': 'application/json' },
       });
-    for (const fn of ['sync_pull', 'create_recovery_code']) {
+    for (const fn of ['sync_pull', 'sync_pull_v2', 'create_recovery_code']) {
       expect((await asAnon(`rpc/${fn}`, { method: 'POST', body: '{}' })).status).toBe(401);
     }
     expect(
@@ -239,5 +239,48 @@ describeLive('Supabase backup (live)', () => {
     expect(after.refreshToken).not.toBe(before.refreshToken);
     await reinstalled.backup.syncNow();
     expect(await reinstalled.backup.getStatus()).toMatchObject({ pendingChanges: 0, transferred: false });
+  }, 60_000);
+
+  it('backs up and restores several meanings and word classes without losing quiz history', async () => {
+    const phone = await install();
+    const add = (app: typeof phone, word: string, meaning: string, partOfSpeech: 'verb' | 'noun' | null) =>
+      app.words.add({ word, meaning, partOfSpeech, verificationStatus: 'unverified' });
+    const verb = await add(phone, 'qa-run', 'chạy', 'verb');
+    const noun = await add(phone, 'qa-run', 'cuộc chạy', 'noun');
+    const plain = await add(phone, 'qa-run', 'điều hành', null);
+    const cat = await add(phone, 'qa-cat', 'con mèo', 'noun');
+    const result = quiz(noun.id, noun.word, noun.meaning);
+    await phone.history.saveResult(result);
+    await phone.backup.syncNow();
+
+    const server = (await phone.api.pull()).words;
+    expect(Object.fromEntries(server.map(w => [w.id, w.part_of_speech]))).toEqual({
+      [verb.id]: 'verb',
+      [noun.id]: 'noun',
+      [plain.id]: null,
+      [cat.id]: 'noun',
+    });
+    // A V1.1 app pulling with sync_pull only sees words with one meaning.
+    const v1 = (await (await rest(phone, 'rpc/sync_pull', { method: 'POST', body: '{}' })).json()) as {
+      words: Array<{ id: string }>;
+    };
+    expect(v1.words.map(w => w.id)).toEqual([cat.id]);
+
+    // A reinstall re-adds one meaning before restoring.
+    const code = (await phone.backup.getStatus()).recoveryCode!;
+    const reinstalled = await install();
+    const again = await add(reinstalled, 'qa-run', 'Chạy', 'verb');
+    expect(await reinstalled.backup.restore(code)).toMatchObject({ status: 'restored' });
+    await reinstalled.backup.syncNow();
+
+    const restored = await reinstalled.words.list();
+    expect(restored.map(w => w.id).sort()).toEqual([again.id, noun.id, plain.id, cat.id].sort());
+    expect(restored.find(w => w.id === plain.id)?.partOfSpeech).toBeNull();
+    expect((await reinstalled.api.pull()).words.map(w => w.id).sort()).toEqual(
+      [again.id, noun.id, plain.id, cat.id].sort(),
+    );
+    expect(await reinstalled.history.getResult(result.sessionId)).toMatchObject({
+      answers: [{ wordId: noun.id, prompt: 'qa-run', correctAnswer: 'cuộc chạy' }],
+    });
   }, 60_000);
 });

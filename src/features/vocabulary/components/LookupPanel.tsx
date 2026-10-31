@@ -8,6 +8,7 @@ import { Chip } from '../../../shared/components/Chip';
 import type {
   DictionaryDefinition,
   DictionaryErrorReason,
+  DictionaryMeaning,
 } from '../../../data/dictionary/types';
 import type { LookupState } from '../hooks/useDictionaryLookup';
 
@@ -37,7 +38,7 @@ const ERROR_COPY: Record<DictionaryErrorReason, { title: string; message: string
 export interface LookupPanelProps {
   state: LookupState;
   selectedMeaning: string | null;
-  onSelectMeaning: (text: string) => void;
+  onSelectMeaning: (meaning: DictionaryMeaning) => void;
   onRetry: () => void;
 }
 
@@ -148,7 +149,7 @@ export function LookupPanel({ state, selectedMeaning, onSelectMeaning, onRetry }
             key={meaning.text}
             label={meaning.text}
             selected={selectedMeaning === meaning.text}
-            onPress={() => onSelectMeaning(meaning.text)}
+            onPress={() => onSelectMeaning(meaning)}
             testID={`meaning-chip-${meaning.text}`}
           />
         ))}

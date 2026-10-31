@@ -4,6 +4,8 @@ import path from 'path';
 import { SqliteVocabularyRepository } from '../../src/data/repositories/VocabularyRepository';
 import {
   DuplicateWordError,
+  PartOfSpeech,
+  SimilarEntryError,
   VocabularyNotFoundError,
   VocabularyValidationError,
 } from '../../src/domain/vocabulary/types';
@@ -36,6 +38,7 @@ describe('SqliteVocabularyRepository', () => {
       word: 'Resilient',
       normalizedWord: 'resilient',
       meaning: 'kiên cường',
+      partOfSpeech: null,
       phonetic: '/rɪˈzɪl.jənt/',
       verificationStatus: 'dictionary_match',
     });
@@ -53,30 +56,115 @@ describe('SqliteVocabularyRepository', () => {
     expect(await repo.list()).toEqual([]);
   });
 
-  it('detects duplicates case- and whitespace-insensitively', async () => {
-    const first = await repo.add({ word: 'Ice cream', meaning: 'kem', verificationStatus: 'unverified' });
-    await expect(
-      repo.add({ word: ' ICE   CREAM ', meaning: 'kem que', verificationStatus: 'unverified' }),
-    ).rejects.toMatchObject({ name: 'DuplicateWordError', existingId: first.id });
+  const add = (word: string, meaning: string, partOfSpeech: PartOfSpeech | null = null) =>
+    repo.add({ word, meaning, partOfSpeech, verificationStatus: 'unverified' });
+
+  it('allows several meanings and word classes for one word', async () => {
+    await add('run', 'chạy', 'verb');
+    await add('Run', 'cuộc chạy', 'noun');
+    await add('run', 'điều hành');
+    expect((await repo.findSenses(' RUN ')).map(w => [w.meaning, w.partOfSpeech])).toEqual([
+      ['chạy', 'verb'],
+      ['cuộc chạy', 'noun'],
+      ['điều hành', null],
+    ]);
+  });
+
+  it('allows the same word and meaning under different known word classes', async () => {
+    await add('light', 'nhẹ', 'adjective');
+    await expect(add('light', 'nhẹ', 'adverb')).resolves.toMatchObject({ partOfSpeech: 'adverb' });
+    expect(await repo.list()).toHaveLength(2);
+  });
+
+  it.each([
+    ['case and spacing', ' ICE   CREAM ', 'Kem  que'],
+    ['decomposed Unicode', 'ice cream', 'kem que'.normalize('NFD')],
+    ['invisible characters', 'ice\u200B cream', 'kem\uFEFF que'],
+    ['full-width letters', 'ｉｃｅ cream', 'kem que'],
+  ])('rejects an exact duplicate written with different %s', async (_, word, meaning) => {
+    const first = await add('Ice cream', 'kem que', 'noun');
+    await expect(add(word, meaning, 'noun')).rejects.toMatchObject({
+      name: 'DuplicateWordError',
+      existingId: first.id,
+    });
     expect(await repo.list()).toHaveLength(1);
   });
 
-  it('enforces uniqueness at the database level too', async () => {
-    await repo.add({ word: 'house', meaning: 'nhà', verificationStatus: 'unverified' });
-    await expect(
-      db.execute(
-        `INSERT INTO words (id, word, normalized_word, meaning, phonetic, verification_status, created_at, updated_at)
-         VALUES ('x', 'House', 'house', 'nhà', NULL, 'unverified', 'now', 'now')`,
-      ),
-    ).rejects.toThrow(/UNIQUE/);
+  it('treats old and new Vietnamese tone placement as the same meaning', async () => {
+    await add('peace', 'hòa bình', 'noun');
+    await expect(add('peace', 'hoà bình', 'noun')).rejects.toBeInstanceOf(DuplicateWordError);
+    await add('water', 'thủy');
+    await expect(add('water', 'thuỷ')).rejects.toBeInstanceOf(DuplicateWordError);
+    // Only the comparison ignores placement; the saved text is what the user wrote.
+    expect((await repo.findSenses('peace'))[0].meaning).toBe('hòa bình');
+    // Different tones are different meanings.
+    await expect(add('peace', 'hoa bình', 'noun')).resolves.toBeTruthy();
   });
 
-  it('lists newest first and finds by word', async () => {
-    await repo.add({ word: 'apple', meaning: 'quả táo', verificationStatus: 'unverified' });
-    await repo.add({ word: 'bridge', meaning: 'cây cầu', verificationStatus: 'unverified' });
+  it('treats two unclassified entries with the same meaning as duplicates', async () => {
+    await add('house', 'ngôi nhà');
+    await expect(add('HOUSE', 'Ngôi nhà')).rejects.toBeInstanceOf(DuplicateWordError);
+  });
+
+  it('suggests classifying an unclassified entry instead of silently adding a second one', async () => {
+    const old = await add('run', 'chạy');
+    const error = await add('run', 'chạy', 'verb').catch(e => e);
+    expect(error).toBeInstanceOf(SimilarEntryError);
+    expect(error).toMatchObject({ kind: 'unclassified', existing: [old] });
+    expect(await repo.list()).toHaveLength(1);
+
+    // Accepting the suggestion classifies the saved entry.
+    await repo.update(old.id, { partOfSpeech: 'verb' });
+    expect(await repo.findSenses('run')).toEqual([
+      expect.objectContaining({ id: old.id, partOfSpeech: 'verb' }),
+    ]);
+  });
+
+  it('saves a separate classified entry when the user confirms', async () => {
+    await add('run', 'chạy');
+    await repo.add(
+      { word: 'run', meaning: 'chạy', partOfSpeech: 'verb', verificationStatus: 'unverified' },
+      { allowSimilar: true },
+    );
+    expect(await repo.list()).toHaveLength(2);
+    // Still never twice with the same word class.
+    await expect(
+      repo.add(
+        { word: 'run', meaning: 'chạy', partOfSpeech: 'verb', verificationStatus: 'unverified' },
+        { allowSimilar: true },
+      ),
+    ).rejects.toBeInstanceOf(DuplicateWordError);
+  });
+
+  it('asks before adding an unclassified copy of a classified entry', async () => {
+    const verb = await add('run', 'chạy', 'verb');
+    const noun = await add('run', 'chạy', 'noun');
+    await expect(add('run', 'chạy')).rejects.toMatchObject({
+      name: 'SimilarEntryError',
+      kind: 'classified',
+      existing: [verb, noun],
+    });
+  });
+
+  it('rejects an unknown word class, in the repository and in the database', async () => {
+    await expect(add('run', 'chạy', 'verbish' as PartOfSpeech)).rejects.toMatchObject({
+      name: 'VocabularyValidationError',
+      field: 'partOfSpeech',
+    });
+    await expect(
+      db.execute(
+        `INSERT INTO words (id, word, normalized_word, meaning, part_of_speech, verification_status, created_at, updated_at)
+         VALUES ('x', 'run', 'run', 'chạy', 'verbish', 'unverified', 'now', 'now')`,
+      ),
+    ).rejects.toThrow(/CHECK/);
+  });
+
+  it('lists newest first and finds every meaning of a word', async () => {
+    await add('apple', 'quả táo');
+    await add('bridge', 'cây cầu');
     expect((await repo.list()).map(w => w.word)).toEqual(['bridge', 'apple']);
-    expect((await repo.findByWord('APPLE'))?.meaning).toBe('quả táo');
-    expect(await repo.findByWord('missing')).toBeNull();
+    expect((await repo.findSenses('APPLE')).map(w => w.meaning)).toEqual(['quả táo']);
+    expect(await repo.findSenses('missing')).toEqual([]);
   });
 
   it('edits the meaning and downgrades a dictionary match to word_found', async () => {
@@ -119,10 +207,67 @@ describe('SqliteVocabularyRepository', () => {
     expect(updated).toMatchObject({ word: 'Paris', verificationStatus: 'word_found' });
   });
 
-  it('refuses to rename a word onto another existing word', async () => {
-    await repo.add({ word: 'cat', meaning: 'con mèo', verificationStatus: 'unverified' });
-    const dog = await repo.add({ word: 'dog', meaning: 'con chó', verificationStatus: 'unverified' });
-    await expect(repo.update(dog.id, { word: 'Cat' })).rejects.toBeInstanceOf(DuplicateWordError);
+  it('refuses an edit that duplicates another entry, but not one of its own', async () => {
+    await add('cat', 'con mèo', 'noun');
+    const dog = await add('dog', 'con chó', 'noun');
+    // Another meaning of "cat" is fine...
+    await expect(repo.update(dog.id, { word: 'Cat' })).resolves.toMatchObject({ word: 'Cat' });
+    // ...the same one is not, whichever field makes it equal.
+    await expect(repo.update(dog.id, { meaning: 'Con  mèo' })).rejects.toBeInstanceOf(
+      DuplicateWordError,
+    );
+    const verb = await add('cat', 'con mèo', 'verb');
+    await expect(repo.update(verb.id, { partOfSpeech: 'noun' })).rejects.toBeInstanceOf(
+      DuplicateWordError,
+    );
+    expect((await repo.getById(verb.id))?.partOfSpeech).toBe('verb');
+  });
+
+  it('asks before an edit makes an entry a near-duplicate', async () => {
+    await add('run', 'chạy');
+    const other = await add('run', 'điều hành', 'verb');
+    await expect(repo.update(other.id, { meaning: 'chạy' })).rejects.toMatchObject({
+      name: 'SimilarEntryError',
+      kind: 'unclassified',
+    });
+    await expect(
+      repo.update(other.id, { meaning: 'chạy' }, { allowSimilar: true }),
+    ).resolves.toMatchObject({ meaning: 'chạy', partOfSpeech: 'verb' });
+  });
+
+  it('changes only the word class, keeping status and pronunciation, and queues a backup', async () => {
+    const saved = await repo.add({
+      word: 'run',
+      meaning: 'chạy',
+      phonetic: '/rʌn/',
+      verificationStatus: 'dictionary_match',
+    });
+    await db.execute('UPDATE words SET synced = 1');
+    const updated = await repo.update(saved.id, { partOfSpeech: 'verb' });
+    expect(updated).toMatchObject({
+      partOfSpeech: 'verb',
+      verificationStatus: 'dictionary_match',
+      phonetic: '/rʌn/',
+    });
+    expect((await db.execute('SELECT synced FROM words')).rows).toEqual([{ synced: 0 }]);
+    await expect(repo.update(saved.id, { partOfSpeech: null })).resolves.toMatchObject({
+      partOfSpeech: null,
+    });
+  });
+
+  it('keeps identical entries brought back by a restore editable', async () => {
+    // A restore keeps both copies when quiz history points at each of them.
+    for (const id of ['a', 'b']) {
+      await db.execute(
+        `INSERT INTO words (id, word, normalized_word, meaning, normalized_meaning, verification_status, created_at, updated_at)
+         VALUES (?, 'house', 'house', 'ngôi nhà', 'ngôi nhà', 'unverified', 'now', 'now')`,
+        [id],
+      );
+    }
+    await expect(repo.update('a', { meaning: 'Ngôi nhà' })).resolves.toMatchObject({
+      meaning: 'Ngôi nhà',
+    });
+    await expect(repo.update('b', { meaning: 'căn nhà' })).resolves.toBeTruthy();
   });
 
   it('rejects invalid edits and unknown ids', async () => {

@@ -1,6 +1,7 @@
 import type { AppServices } from '../app/services';
 import type { DictionaryClient, DictionaryLookupResult } from '../data/dictionary/types';
 import type { SqlDatabase } from '../data/database/types';
+import type { PartOfSpeech } from '../domain/vocabulary/types';
 import type { BackupService, BackupStatus, RestoreResult } from '../data/sync/CloudBackup';
 import { SqliteVocabularyRepository } from '../data/repositories/VocabularyRepository';
 import { SqliteQuizHistoryRepository } from '../data/repositories/QuizHistoryRepository';
@@ -85,12 +86,12 @@ export interface TestServices extends AppServices {
 }
 
 export async function createTestServices(
-  seed: Array<[word: string, meaning: string]> = [],
+  seed: Array<[word: string, meaning: string, partOfSpeech?: PartOfSpeech | null]> = [],
 ): Promise<TestServices> {
   const db = await createMigratedTestDatabase();
   const vocabulary = new SqliteVocabularyRepository(db);
-  for (const [word, meaning] of seed) {
-    await vocabulary.add({ word, meaning, verificationStatus: 'unverified' });
+  for (const [word, meaning, partOfSpeech] of seed) {
+    await vocabulary.add({ word, meaning, partOfSpeech, verificationStatus: 'unverified' });
   }
   return {
     db,

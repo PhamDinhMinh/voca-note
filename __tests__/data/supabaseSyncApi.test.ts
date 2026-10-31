@@ -52,11 +52,39 @@ describe('SupabaseSyncApi', () => {
     expect(stillDenied).toHaveBeenCalledTimes(2);
   });
 
-  it('returns the pulled snapshot', async () => {
-    const snapshot = { words: [{ id: 'w1' }], sessions: [] };
+  it('returns the pulled snapshot, with every meaning, from sync_pull_v2', async () => {
+    const snapshot = { words: [{ id: 'w1', part_of_speech: 'verb' }], sessions: [] };
     const fetchImpl = jest.fn().mockResolvedValue(response(200, JSON.stringify(snapshot)));
     await expect(createApi(fetchImpl).pull()).resolves.toEqual(snapshot);
-    expect(fetchImpl.mock.calls[0][0]).toMatch(/\/rpc\/sync_pull$/);
+    // sync_pull hides words with several meanings from V1.1 apps.
+    expect(fetchImpl.mock.calls[0][0]).toMatch(/\/rpc\/sync_pull_v2$/);
+  });
+
+  it('pushes words with their word class through sync_push_words_v2', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(204));
+    const word = {
+      id: 'w1',
+      word: 'run',
+      normalized_word: 'run',
+      meaning: 'chạy',
+      part_of_speech: 'verb' as const,
+      phonetic: null,
+      verification_status: 'unverified' as const,
+      created_at: '2026-10-31T00:00:00.000Z',
+      updated_at: '2026-10-31T00:00:00.000Z',
+    };
+    await createApi(fetchImpl).pushWords([word]);
+    const [url, init] = fetchImpl.mock.calls[0];
+    // The v1 function would drop the word class; a server without v2 fails
+    // the sync instead, so the change stays pending.
+    expect(url).toBe('https://demo.supabase.co/rest/v1/rpc/sync_push_words_v2');
+    expect(JSON.parse(init.body)).toEqual({ p_words: [word] });
+  });
+
+  it('fails, rather than silently falling back, on a server without the v2 functions', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(404, '{"code":"PGRST202"}'));
+    await expect(createApi(fetchImpl).pushWords([])).rejects.toMatchObject({ status: 404 });
+    await expect(createApi(fetchImpl).pull()).rejects.toMatchObject({ status: 404 });
   });
 
   it('rejects a malformed snapshot', async () => {

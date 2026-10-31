@@ -1,4 +1,4 @@
-import type { VerificationStatus } from '../../domain/vocabulary/types';
+import type { PartOfSpeech, VerificationStatus } from '../../domain/vocabulary/types';
 import type { QuestionType, QuizMode } from '../../domain/quiz/types';
 
 /**
@@ -11,6 +11,8 @@ export interface RemoteWord {
   word: string;
   normalized_word: string;
   meaning: string;
+  /** Absent from servers older than the multiple-meanings migration. */
+  part_of_speech?: PartOfSpeech | null;
   phonetic: string | null;
   verification_status: VerificationStatus;
   created_at: string;
