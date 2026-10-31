@@ -1,9 +1,12 @@
 import type { SqlDatabase, SqlExecutor, SqlRow } from '../database/types';
 import {
   DuplicateWordError,
+  MeaningBatchError,
+  NewMeaningsInput,
   NewVocabularyInput,
   PartOfSpeech,
   SaveOptions,
+  SavedMeanings,
   SimilarEntryError,
   Vocabulary,
   VocabularyChanges,
@@ -12,6 +15,7 @@ import {
   VerificationStatus,
 } from '../../domain/vocabulary/types';
 import { isPartOfSpeech, parsePartOfSpeech } from '../../domain/vocabulary/partOfSpeech';
+import { Clash, findClash, isRepeatOf } from '../../domain/vocabulary/duplicates';
 import {
   normalizeMeaning,
   normalizeWord,
@@ -31,6 +35,19 @@ export interface VocabularyRepository {
    * and one side has none.
    */
   add(input: NewVocabularyInput, options?: SaveOptions): Promise<Vocabulary>;
+  /**
+   * How each of several meanings of `word` compares with the saved entries
+   * and with the meanings listed before it ('repeated'). Writes nothing.
+   */
+  checkMeanings(
+    word: string,
+    meanings: Array<{ meaning: string; partOfSpeech: PartOfSpeech | null }>,
+  ): Promise<MeaningCheck[]>;
+  /**
+   * Saves several meanings of one word atomically: if any of them fails
+   * (MeaningBatchError), none is saved.
+   */
+  addMeanings(input: NewMeaningsInput): Promise<SavedMeanings>;
   /** Same duplicate rules as add(), checked against every other entry. */
   update(id: string, changes: VocabularyChanges, options?: SaveOptions): Promise<Vocabulary>;
   remove(id: string): Promise<void>;
@@ -71,29 +88,10 @@ function requirePartOfSpeech(input: PartOfSpeech | null | undefined): PartOfSpee
   return input;
 }
 
-export type Clash =
-  | { kind: 'exact'; existing: Vocabulary }
-  | { kind: 'unclassified' | 'classified'; existing: Vocabulary[] };
+export type { Clash } from '../../domain/vocabulary/duplicates';
+export { findClash } from '../../domain/vocabulary/duplicates';
 
-/**
- * Compares a new or edited entry with the saved entries that have the same
- * word and meaning. Unclassified (null) is treated as a word class of its own
- * for exact duplicates; different known word classes never clash.
- */
-export function findClash(
-  partOfSpeech: PartOfSpeech | null,
-  sameMeaning: Vocabulary[],
-): Clash | null {
-  const exact = sameMeaning.find(e => e.partOfSpeech === partOfSpeech);
-  if (exact) {
-    return { kind: 'exact', existing: exact };
-  }
-  if (partOfSpeech !== null) {
-    const unclassified = sameMeaning.filter(e => e.partOfSpeech === null);
-    return unclassified.length ? { kind: 'unclassified', existing: unclassified } : null;
-  }
-  return sameMeaning.length ? { kind: 'classified', existing: sameMeaning } : null;
-}
+export type MeaningCheck = Clash | { kind: 'repeated'; of: number } | null;
 
 /**
  * Decides the status after an edit. Changing the word itself means the old
@@ -139,19 +137,26 @@ export class SqliteVocabularyRepository implements VocabularyRepository {
     return rows.map(mapRow);
   }
 
-  /** Throws if saving `entry` would duplicate another saved entry. */
-  private async assertNoClash(
+  private async sameMeaning(
     tx: SqlExecutor,
-    entry: Pick<Vocabulary, 'id' | 'word' | 'meaning' | 'partOfSpeech'>,
-    options: SaveOptions,
-  ): Promise<void> {
+    entry: Pick<Vocabulary, 'id' | 'word' | 'meaning'>,
+  ): Promise<Vocabulary[]> {
     const { rows } = await tx.execute(
       `SELECT ${COLUMNS} FROM words
         WHERE normalized_word = ? AND normalized_meaning = ? AND id <> ?
         ORDER BY created_at, id`,
       [normalizeWord(entry.word), normalizeMeaning(entry.meaning), entry.id],
     );
-    const clash = findClash(entry.partOfSpeech, rows.map(mapRow));
+    return rows.map(mapRow);
+  }
+
+  /** Throws if saving `entry` would duplicate another saved entry. */
+  private async assertNoClash(
+    tx: SqlExecutor,
+    entry: Pick<Vocabulary, 'id' | 'word' | 'meaning' | 'partOfSpeech'>,
+    options: SaveOptions,
+  ): Promise<void> {
+    const clash = findClash(entry.partOfSpeech, await this.sameMeaning(tx, entry));
     if (!clash) {
       return;
     }
@@ -163,41 +168,134 @@ export class SqliteVocabularyRepository implements VocabularyRepository {
     }
   }
 
-  async add(input: NewVocabularyInput, options: SaveOptions = {}): Promise<Vocabulary> {
-    const word = requireValid('word', input.word);
-    const meaning = requireValid('meaning', input.meaning);
-    const timestamp = this.now().toISOString();
-    const entry: Vocabulary = {
+  private async insert(tx: SqlExecutor, entry: Vocabulary): Promise<void> {
+    await tx.execute(
+      `INSERT INTO words (${COLUMNS}, normalized_meaning) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        entry.id,
+        entry.word,
+        entry.normalizedWord,
+        entry.meaning,
+        entry.partOfSpeech,
+        entry.phonetic,
+        entry.verificationStatus,
+        entry.createdAt,
+        entry.updatedAt,
+        normalizeMeaning(entry.meaning),
+      ],
+    );
+  }
+
+  private newEntry(
+    word: string,
+    meaning: string,
+    partOfSpeech: PartOfSpeech | null,
+    phonetic: string | null | undefined,
+    verificationStatus: VerificationStatus,
+    timestamp: string,
+  ): Vocabulary {
+    return {
       id: uuidv4(),
       word,
       normalizedWord: normalizeWord(word),
       meaning,
-      partOfSpeech: requirePartOfSpeech(input.partOfSpeech),
-      phonetic: input.phonetic?.trim() || null,
-      verificationStatus: input.verificationStatus,
+      partOfSpeech,
+      phonetic: phonetic?.trim() || null,
+      verificationStatus,
       createdAt: timestamp,
       updatedAt: timestamp,
     };
+  }
+
+  async add(input: NewVocabularyInput, options: SaveOptions = {}): Promise<Vocabulary> {
+    const entry = this.newEntry(
+      requireValid('word', input.word),
+      requireValid('meaning', input.meaning),
+      requirePartOfSpeech(input.partOfSpeech),
+      input.phonetic,
+      input.verificationStatus,
+      this.now().toISOString(),
+    );
     // Check and insert atomically: nothing can slip in between.
     await this.db.transaction(async tx => {
       await this.assertNoClash(tx, entry, options);
-      await tx.execute(
-        `INSERT INTO words (${COLUMNS}, normalized_meaning) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          entry.id,
-          entry.word,
-          entry.normalizedWord,
-          entry.meaning,
-          entry.partOfSpeech,
-          entry.phonetic,
-          entry.verificationStatus,
-          entry.createdAt,
-          entry.updatedAt,
-          normalizeMeaning(entry.meaning),
-        ],
-      );
+      await this.insert(tx, entry);
     });
     return entry;
+  }
+
+  async checkMeanings(
+    word: string,
+    meanings: Array<{ meaning: string; partOfSpeech: PartOfSpeech | null }>,
+  ): Promise<MeaningCheck[]> {
+    const senses = await this.findSenses(word);
+    return meanings.map((m, i) => {
+      const earlier = meanings.slice(0, i).findIndex(other => isRepeatOf(m, other));
+      if (earlier >= 0) {
+        return { kind: 'repeated', of: earlier };
+      }
+      const key = normalizeMeaning(m.meaning);
+      return findClash(
+        m.partOfSpeech,
+        senses.filter(s => normalizeMeaning(s.meaning) === key),
+      );
+    });
+  }
+
+  async addMeanings(input: NewMeaningsInput): Promise<SavedMeanings> {
+    const word = requireValid('word', input.word);
+    if (input.meanings.length === 0) {
+      throw new VocabularyValidationError('meaning', 'Add a Vietnamese meaning.');
+    }
+    const timestamp = this.now().toISOString();
+    const entries = input.meanings.map((m, index) => {
+      try {
+        return this.newEntry(
+          word,
+          requireValid('meaning', m.meaning),
+          requirePartOfSpeech(m.partOfSpeech),
+          input.phonetic,
+          m.verificationStatus,
+          timestamp,
+        );
+      } catch (error) {
+        throw error instanceof VocabularyValidationError ? new MeaningBatchError(index, error) : error;
+      }
+    });
+    entries.forEach((entry, index) => {
+      const earlier = entries.slice(0, index).findIndex(other => isRepeatOf(entry, other));
+      if (earlier >= 0) {
+        throw new MeaningBatchError(index, new DuplicateWordError(word, entries[earlier].id));
+      }
+    });
+
+    const result: SavedMeanings = { added: [], classified: [] };
+    // One transaction: a failure anywhere leaves the notebook as it was.
+    await this.db.transaction(async tx => {
+      for (const [index, entry] of entries.entries()) {
+        const { resolution } = input.meanings[index];
+        const clash = findClash(entry.partOfSpeech, await this.sameMeaning(tx, entry));
+        if (clash?.kind === 'exact') {
+          throw new MeaningBatchError(index, new DuplicateWordError(word, clash.existing.id));
+        }
+        if (clash && clash.kind === 'unclassified' && resolution === 'classify_existing') {
+          const [existing] = clash.existing;
+          const classified = { ...existing, partOfSpeech: entry.partOfSpeech, updatedAt: timestamp };
+          await tx.execute(
+            'UPDATE words SET part_of_speech = ?, updated_at = ?, synced = 0 WHERE id = ?',
+            [classified.partOfSpeech, classified.updatedAt, existing.id],
+          );
+          result.classified.push(classified);
+          continue;
+        }
+        if (clash && resolution !== 'separate') {
+          throw new MeaningBatchError(index, new SimilarEntryError(clash.kind, clash.existing));
+        }
+        await this.insert(tx, entry);
+        result.added.push(entry);
+      }
+    });
+    return result;
   }
 
   async update(

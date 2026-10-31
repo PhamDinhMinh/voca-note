@@ -1,8 +1,11 @@
 import type { VocabularyRepository } from '../repositories/VocabularyRepository';
 import type { QuizHistoryRepository } from '../repositories/QuizHistoryRepository';
 import type {
+  NewMeaningsInput,
   NewVocabularyInput,
+  PartOfSpeech,
   SaveOptions,
+  SavedMeanings,
   Vocabulary,
   VocabularyChanges,
 } from '../../domain/vocabulary/types';
@@ -29,6 +32,16 @@ export class SyncedVocabularyRepository implements VocabularyRepository {
 
   async add(input: NewVocabularyInput, options?: SaveOptions): Promise<Vocabulary> {
     const saved = await this.inner.add(input, options);
+    this.onWrite();
+    return saved;
+  }
+
+  checkMeanings(word: string, meanings: Array<{ meaning: string; partOfSpeech: PartOfSpeech | null }>) {
+    return this.inner.checkMeanings(word, meanings);
+  }
+
+  async addMeanings(input: NewMeaningsInput): Promise<SavedMeanings> {
+    const saved = await this.inner.addMeanings(input);
     this.onWrite();
     return saved;
   }

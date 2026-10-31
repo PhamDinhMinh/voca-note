@@ -8,5 +8,6 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|react-native-screens|react-native-safe-area-context|react-native-svg|lucide-react-native|@op-engineering)/)',
   ],
-  testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/'],
+  // fixtures/ holds code from earlier releases that tests run against, not tests.
+  testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/', '/__tests__/fixtures/'],
 };

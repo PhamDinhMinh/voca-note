@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Share } from 'react-native';
+import { Alert, Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import App from '../../src/app/App';
 import {
@@ -7,6 +7,13 @@ import {
   FakeBackupService,
   TestServices,
 } from '../../src/test-utils/testServices';
+
+// Lets a test pretend to be a small phone with large text.
+const mockWindow = { width: 750, height: 1334, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
 
 async function renderApp(services: TestServices) {
   await render(<App createServices={async () => services} />);
@@ -20,6 +27,27 @@ async function withBackup(seed: Array<[string, string]> = []) {
 }
 
 afterEach(() => jest.restoreAllMocks());
+
+describe('recovery code on small screens', () => {
+  afterEach(() => Object.assign(mockWindow, { width: 750, height: 1334, fontScale: 1 }));
+
+  const layoutOf = async (width: number, fontScale: number) => {
+    Object.assign(mockWindow, { width, height: 640, fontScale });
+    const { services } = await withBackup([['house', 'ngôi nhà']]);
+    await renderApp(services);
+    await fireEvent.press(await screen.findByTestId('library-save-code'));
+    const row = await screen.findByTestId('backup-code-actions');
+    return StyleSheet.flatten(row.props.style);
+  };
+
+  it('keeps the two code buttons side by side when they fit', async () => {
+    expect(await layoutOf(375, 1)).toMatchObject({ flexDirection: 'row' });
+  });
+
+  it('stacks them on a 360 dp phone with large text, so neither label is cut off', async () => {
+    expect((await layoutOf(360, 1.3)).flexDirection).not.toBe('row');
+  });
+});
 
 describe('backup entry points', () => {
   it('hides backup when no server is configured', async () => {

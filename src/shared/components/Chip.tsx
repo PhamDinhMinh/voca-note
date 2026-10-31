@@ -8,11 +8,13 @@ import { PressableScale } from './PressableScale';
 export interface ChipProps {
   label: string;
   selected?: boolean;
+  /** Narrower padding, for long rows of chips on small screens; height stays touchable. */
+  dense?: boolean;
   onPress: () => void;
   testID?: string;
 }
 
-export function Chip({ label, selected = false, onPress, testID }: ChipProps) {
+export function Chip({ label, selected = false, dense = false, onPress, testID }: ChipProps) {
   return (
     <PressableScale
       testID={testID}
@@ -20,7 +22,7 @@ export function Chip({ label, selected = false, onPress, testID }: ChipProps) {
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={onPress}
-      style={[styles.chip, selected ? styles.selected : styles.idle]}
+      style={[styles.chip, dense && styles.dense, selected ? styles.selected : styles.idle]}
     >
       {selected ? <Check size={16} color={colors.white} strokeWidth={3} /> : null}
       <AppText variant="label" color={selected ? colors.white : colors.ink}>
@@ -39,6 +41,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
+  },
+  dense: {
+    paddingHorizontal: spacing.md,
+    gap: spacing.xs,
   },
   idle: {
     backgroundColor: colors.surface,

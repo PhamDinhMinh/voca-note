@@ -4,6 +4,7 @@ import path from 'path';
 import { SqliteVocabularyRepository } from '../../src/data/repositories/VocabularyRepository';
 import {
   DuplicateWordError,
+  MeaningBatchError,
   PartOfSpeech,
   SimilarEntryError,
   VocabularyNotFoundError,
@@ -157,6 +158,136 @@ describe('SqliteVocabularyRepository', () => {
          VALUES ('x', 'run', 'run', 'chạy', 'verbish', 'unverified', 'now', 'now')`,
       ),
     ).rejects.toThrow(/CHECK/);
+  });
+
+  describe('several meanings at once', () => {
+    const meaning = (text: string, partOfSpeech: PartOfSpeech | null = null) => ({
+      meaning: text,
+      partOfSpeech,
+      verificationStatus: 'dictionary_match' as const,
+    });
+
+    it('saves every meaning in one go, sharing the word and pronunciation', async () => {
+      const saved = await repo.addMeanings({
+        word: ' Run ',
+        phonetic: '/rʌn/',
+        meanings: [meaning('chạy', 'verb'), meaning('cuộc chạy', 'noun'), meaning('điều hành')],
+      });
+      expect(saved.classified).toEqual([]);
+      expect(saved.added.map(e => [e.word, e.meaning, e.partOfSpeech, e.phonetic])).toEqual([
+        ['Run', 'chạy', 'verb', '/rʌn/'],
+        ['Run', 'cuộc chạy', 'noun', '/rʌn/'],
+        ['Run', 'điều hành', null, '/rʌn/'],
+      ]);
+      expect(await repo.findSenses('run')).toHaveLength(3);
+    });
+
+    it('saves nothing when one meaning is already saved', async () => {
+      await add('run', 'chạy', 'verb');
+      const error = await repo
+        .addMeanings({
+          word: 'run',
+          meanings: [meaning('cuộc chạy', 'noun'), meaning('Chạy', 'verb'), meaning('điều hành')],
+        })
+        .catch(e => e);
+      expect(error).toBeInstanceOf(MeaningBatchError);
+      expect(error).toMatchObject({ index: 1 });
+      expect(error.cause).toBeInstanceOf(DuplicateWordError);
+      expect((await repo.findSenses('run')).map(e => e.meaning)).toEqual(['chạy']);
+    });
+
+    it('saves nothing when the database fails half-way', async () => {
+      await add('cat', 'con mèo');
+      const execute = db.execute.bind(db);
+      let inserts = 0;
+      const failing = {
+        ...db,
+        execute: execute,
+        transaction: <T,>(work: (tx: typeof db) => Promise<T>) =>
+          db.transaction(tx =>
+            work({
+              ...db,
+              execute: async (sql: string, params?: Array<string | number | null>) => {
+                if (sql.startsWith('INSERT') && ++inserts === 2) {
+                  throw new Error('disk I/O error');
+                }
+                return tx.execute(sql, params);
+              },
+            }),
+          ),
+      };
+      const flaky = new SqliteVocabularyRepository(failing);
+      await expect(
+        flaky.addMeanings({ word: 'run', meanings: [meaning('chạy'), meaning('cuộc chạy')] }),
+      ).rejects.toThrow('disk I/O error');
+      expect((await repo.list()).map(e => e.word)).toEqual(['cat']);
+    });
+
+    it('refuses a meaning listed twice, or an invalid one, before writing anything', async () => {
+      await expect(
+        repo.addMeanings({ word: 'run', meanings: [meaning('chạy', 'verb'), meaning('chạy')] }),
+      ).rejects.toMatchObject({ name: 'MeaningBatchError', index: 1 });
+      await expect(
+        repo.addMeanings({ word: 'run', meanings: [meaning('chạy'), meaning('   ')] }),
+      ).rejects.toMatchObject({ name: 'MeaningBatchError', index: 1 });
+      await expect(repo.addMeanings({ word: 'run', meanings: [] })).rejects.toBeInstanceOf(
+        VocabularyValidationError,
+      );
+      expect(await repo.list()).toEqual([]);
+    });
+
+    it('asks, then classifies the saved entry or saves separately as the user chose', async () => {
+      const old = await add('run', 'chạy');
+      await expect(
+        repo.addMeanings({ word: 'run', meanings: [meaning('cuộc chạy', 'noun'), meaning('chạy', 'verb')] }),
+      ).rejects.toMatchObject({ name: 'MeaningBatchError', index: 1 });
+      expect(await repo.list()).toHaveLength(1);
+
+      const saved = await repo.addMeanings({
+        word: 'run',
+        meanings: [
+          meaning('cuộc chạy', 'noun'),
+          { ...meaning('chạy', 'verb'), resolution: 'classify_existing' },
+        ],
+      });
+      expect(saved.added.map(e => e.meaning)).toEqual(['cuộc chạy']);
+      expect(saved.classified).toEqual([expect.objectContaining({ id: old.id, partOfSpeech: 'verb' })]);
+      expect(await repo.getById(old.id)).toMatchObject({ partOfSpeech: 'verb', meaning: 'chạy' });
+      expect((await db.execute('SELECT synced FROM words WHERE id = ?', [old.id])).rows).toEqual([
+        { synced: 0 },
+      ]);
+
+      await repo.addMeanings({
+        word: 'run',
+        meanings: [{ ...meaning('cuộc chạy'), resolution: 'separate' }],
+      });
+      expect(await repo.findSenses('run')).toHaveLength(3);
+    });
+
+    it('reports how each meaning compares, without writing', async () => {
+      await add('run', 'chạy');
+      await add('run', 'cuộc chạy', 'noun');
+      const checks = await repo.checkMeanings('RUN', [
+        { meaning: 'Cuộc  chạy', partOfSpeech: 'noun' },
+        { meaning: 'chạy', partOfSpeech: 'verb' },
+        { meaning: 'điều hành', partOfSpeech: 'verb' },
+        { meaning: 'điều hành', partOfSpeech: 'noun' },
+        // Listed twice, once unclassified: a repeat of the earlier one.
+        { meaning: 'Điều hành', partOfSpeech: null },
+      ]);
+      expect(checks.map(c => c?.kind ?? null)).toEqual([
+        'exact',
+        'unclassified',
+        null,
+        null,
+        'repeated',
+      ]);
+      expect(checks[4]).toEqual({ kind: 'repeated', of: 2 });
+      expect(
+        (await repo.checkMeanings('run', [{ meaning: 'cuộc chạy', partOfSpeech: null }]))[0],
+      ).toMatchObject({ kind: 'classified' });
+      expect(await repo.list()).toHaveLength(2);
+    });
   });
 
   it('lists newest first and finds every meaning of a word', async () => {

@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Share,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   Check,
@@ -70,7 +78,12 @@ export function BackupScreen({ navigation }: RootScreenProps<'Backup'>) {
   );
 }
 
+/** Below this width (in dp, after font scaling) two buttons side by side truncate their labels. */
+const NARROW_FOR_TWO_BUTTONS = 340;
+
 function BackupPanel({ backup }: { backup: BackupService }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stackCodeActions = width / fontScale < NARROW_FOR_TWO_BUTTONS;
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [busy, setBusy] = useState<'sync' | 'restore' | 'code' | 'start' | null>(null);
   const [code, setCode] = useState('');
@@ -320,13 +333,16 @@ function BackupPanel({ backup }: { backup: BackupService }) {
                   testID="backup-reveal-code"
                 />
               </View>
-              <View style={styles.row}>
+              <View
+                style={stackCodeActions ? styles.stack : styles.row}
+                testID="backup-code-actions"
+              >
                 <Button
                   label="Save code"
                   icon={Share2}
                   variant="secondary"
                   onPress={() => shareCode(status.recoveryCode!)}
-                  style={styles.flex}
+                  style={stackCodeActions ? undefined : styles.flex}
                   testID="backup-share-code"
                 />
                 {status.recoveryCodeSaved ? null : (
@@ -335,7 +351,7 @@ function BackupPanel({ backup }: { backup: BackupService }) {
                     icon={Check}
                     variant="ghost"
                     onPress={markSaved}
-                    style={styles.flex}
+                    style={stackCodeActions ? undefined : styles.flex}
                     testID="backup-code-saved"
                   />
                 )}
@@ -372,6 +388,8 @@ function BackupPanel({ backup }: { backup: BackupService }) {
             setCodeError(null);
           }}
           placeholder="XXXX-XXXX-XXXX-XXXX"
+          // Keeps all 19 characters of a code visible on small phones with large text.
+          maxFontSizeMultiplier={1.2}
           accessibilityLabel="Recovery code"
           autoCapitalize="characters"
           autoCorrect={false}
@@ -431,6 +449,9 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  stack: {
+    gap: spacing.sm,
   },
   inlineAction: {
     alignSelf: 'flex-start',

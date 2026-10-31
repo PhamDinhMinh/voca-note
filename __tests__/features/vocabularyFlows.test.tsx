@@ -80,8 +80,35 @@ describe('library', () => {
   });
 });
 
+const RUN_LOOKUP = {
+  status: 'found' as const,
+  word: 'run',
+  phonetic: '/rʌn/',
+  meanings: [
+    { text: 'chạy', partOfSpeech: 'verb' },
+    { text: 'điều hành', partOfSpeech: 'verb' },
+    { text: 'cuộc chạy', partOfSpeech: 'noun' },
+  ],
+  definitions: [],
+};
+
+async function typeWord(word: string) {
+  await fireEvent.changeText(screen.getByTestId('add-word-input'), word);
+}
+
+async function lookUp(services: TestServices, word: string) {
+  await typeWord(word);
+  await fireEvent.press(screen.getByTestId('add-lookup'));
+}
+
+const meaningValue = (i: number) => screen.getByTestId(`meaning-input-${i}`).props.value;
+const senses = async (services: TestServices, word: string) =>
+  (await services.vocabulary.findSenses(word))
+    .map(w => `${w.partOfSpeech} · ${w.meaning}`)
+    .sort();
+
 describe('add word', () => {
-  it('looks up a word, saves the chosen meaning and resets for the next word', async () => {
+  it('looks up a word, saves the picked meaning and resets for the next word', async () => {
     const services = await createTestServices();
     services.dictionary.answer('beautiful', {
       status: 'found',
@@ -96,22 +123,24 @@ describe('add word', () => {
     await renderApp(services);
     await openAddWord();
 
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'beautiful');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
+    await lookUp(services, 'beautiful');
     expect(await screen.findByTestId('lookup-found')).toBeTruthy();
     expect(screen.getByText('/ˈbjuː.tɪ.fəl/')).toBeTruthy();
     expect(screen.getByText(/may not be exact/)).toBeTruthy();
+    expect(screen.getByTestId('suggestion-note-đẹp')).toHaveTextContent('adjective');
 
     // Nothing is saved until the user confirms.
     expect(await services.vocabulary.list()).toHaveLength(0);
 
-    await fireEvent.press(screen.getByTestId('meaning-chip-xinh đẹp'));
-    expect(screen.getByTestId('add-meaning-input').props.value).toBe('xinh đẹp');
+    await fireEvent.press(screen.getByTestId('suggestion-xinh đẹp'));
+    expect(screen.getByTestId('suggestion-xinh đẹp')).toBeChecked();
+    expect(meaningValue(0)).toBe('xinh đẹp');
+    expect(screen.getByTestId('meaning-pos-value-0')).toHaveTextContent('adjective');
     await fireEvent.press(screen.getByTestId('add-save'));
 
-    expect(await screen.findByTestId('add-saved')).toBeTruthy();
+    expect(await screen.findByTestId('add-saved')).toHaveTextContent(/Saved “beautiful”/);
     expect(screen.getByTestId('add-word-input').props.value).toBe('');
-    expect(screen.getByTestId('add-meaning-input').props.value).toBe('');
+    expect(meaningValue(0)).toBe('');
     expect(await services.vocabulary.list()).toEqual([
       expect.objectContaining({
         word: 'beautiful',
@@ -123,37 +152,194 @@ describe('add word', () => {
     ]);
   });
 
-  it('fills in the dictionary’s part of speech and lets the user change or clear it', async () => {
+  it('saves several picked meanings with their parts of speech in one go', async () => {
     const services = await createTestServices();
-    services.dictionary.answer('run', {
-      status: 'found',
-      word: 'run',
-      phonetic: null,
-      meanings: [
-        { text: 'chạy', partOfSpeech: 'verb' },
-        { text: 'cuộc chạy', partOfSpeech: 'noun' },
-      ],
-      definitions: [],
-    });
+    services.dictionary.answer('run', RUN_LOOKUP);
     await renderApp(services);
     await openAddWord();
-    expect(screen.getByTestId('pos-current')).toHaveTextContent('Chưa phân loại.');
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'run');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
-    await fireEvent.press(await screen.findByTestId('meaning-chip-cuộc chạy'));
-    expect(screen.getByTestId('pos-chip-noun')).toBeSelected();
-    await fireEvent.press(screen.getByTestId('meaning-chip-chạy'));
-    expect(screen.getByTestId('pos-chip-verb')).toBeSelected();
-    expect(screen.getByTestId('pos-chip-noun')).not.toBeSelected();
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-chạy'));
+    await fireEvent.press(screen.getByTestId('suggestion-cuộc chạy'));
+    await fireEvent.press(screen.getByTestId('suggestion-điều hành'));
+    // Unpicking takes it off the list again.
+    await fireEvent.press(screen.getByTestId('suggestion-điều hành'));
+    expect(screen.getByTestId('suggestion-điều hành')).not.toBeChecked();
+    expect(screen.queryByTestId('meaning-input-2')).toBeNull();
 
-    // Tapping the selected class clears it; the entry is saved unclassified.
-    await fireEvent.press(screen.getByTestId('pos-chip-verb'));
+    expect(screen.getByTestId('add-save')).toHaveTextContent('Save 2 meanings');
+    await fireEvent.press(screen.getByTestId('add-save'));
+    expect(await screen.findByTestId('add-saved')).toHaveTextContent(/Saved 2 meanings of “run”/);
+    expect(await senses(services, 'run')).toEqual(['noun · cuộc chạy', 'verb · chạy']);
+    expect((await services.vocabulary.list()).map(w => w.phonetic)).toEqual(['/rʌn/', '/rʌn/']);
+  });
+
+  it('lets each picked meaning be edited and its part of speech changed or cleared', async () => {
+    const services = await createTestServices();
+    services.dictionary.answer('run', RUN_LOOKUP);
+    await renderApp(services);
+    await openAddWord();
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-chạy'));
+    await fireEvent.press(screen.getByTestId('suggestion-cuộc chạy'));
+
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'chạy nhanh');
+    await fireEvent.press(screen.getByTestId('meaning-pos-1'));
+    await fireEvent.press(screen.getByTestId('meaning-1-pos-noun'));
+    expect(screen.getByTestId('meaning-pos-value-1')).toHaveTextContent('Chưa phân loại');
     await fireEvent.press(screen.getByTestId('add-save'));
     await screen.findByTestId('add-saved');
-    expect((await services.vocabulary.findSenses('run'))[0]).toMatchObject({
-      meaning: 'chạy',
-      partOfSpeech: null,
-    });
+
+    const saved = await services.vocabulary.findSenses('run');
+    expect(saved.map(w => [w.meaning, w.partOfSpeech, w.verificationStatus]).sort()).toEqual([
+      ['chạy nhanh', 'verb', 'word_found'],
+      ['cuộc chạy', null, 'dictionary_match'],
+    ]);
+  });
+
+  it('adds meanings typed by hand next to picked ones', async () => {
+    const services = await createTestServices();
+    services.dictionary.answer('run', RUN_LOOKUP);
+    await renderApp(services);
+    await openAddWord();
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-chạy'));
+    await fireEvent.press(screen.getByTestId('add-manual-meaning'));
+    await fireEvent.changeText(screen.getByTestId('meaning-input-1'), 'vận hành');
+    await fireEvent.press(screen.getByTestId('meaning-pos-1'));
+    await fireEvent.press(screen.getByTestId('meaning-1-pos-verb'));
+    // A blank extra box is ignored.
+    await fireEvent.press(screen.getByTestId('add-manual-meaning'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    await screen.findByTestId('add-saved');
+    expect(await senses(services, 'run')).toEqual(['verb · chạy', 'verb · vận hành']);
+  });
+
+  it('marks meanings already in the notebook and does not save them again', async () => {
+    const services = await createTestServices([
+      ['run', 'chạy', 'verb'],
+      ['run', 'cuộc chạy'],
+    ]);
+    services.dictionary.answer('run', RUN_LOOKUP);
+    await renderApp(services);
+    await openAddWord();
+    await lookUp(services, 'run');
+    expect(await screen.findByTestId('add-existing-senses')).toBeTruthy();
+
+    expect(screen.getByTestId('suggestion-chạy')).toBeDisabled();
+    expect(screen.getByTestId('suggestion-note-chạy')).toHaveTextContent(/Already saved/);
+    expect(screen.getByTestId('suggestion-note-cuộc chạy')).toHaveTextContent(
+      /Saved without a part of speech/,
+    );
+    await fireEvent.press(screen.getByTestId('suggestion-chạy'));
+    expect(screen.getByTestId('suggestion-chạy')).not.toBeChecked();
+
+    // Typing an already saved meaning by hand is caught too, and nothing is saved.
+    await fireEvent.press(screen.getByTestId('suggestion-điều hành'));
+    await fireEvent.press(screen.getByTestId('add-manual-meaning'));
+    await fireEvent.changeText(screen.getByTestId('meaning-input-1'), 'Chạy');
+    await fireEvent.press(screen.getByTestId('meaning-pos-1'));
+    await fireEvent.press(screen.getByTestId('meaning-1-pos-verb'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    expect(await screen.findByText('Already saved: verb · chạy.')).toBeTruthy();
+    expect(await services.vocabulary.list()).toHaveLength(2);
+
+    await fireEvent.press(screen.getByTestId('meaning-remove-1'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    await screen.findByTestId('add-saved');
+    expect(await senses(services, 'run')).toEqual([
+      'null · cuộc chạy',
+      'verb · chạy',
+      'verb · điều hành',
+    ]);
+  });
+
+  it('offers to classify a saved unclassified meaning instead of adding a second one', async () => {
+    const services = await createTestServices([['run', 'cuộc chạy']]);
+    services.dictionary.answer('run', RUN_LOOKUP);
+    await renderApp(services);
+    await openAddWord();
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-cuộc chạy'));
+    await fireEvent.press(screen.getByTestId('suggestion-chạy'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    expect(await screen.findByTestId('meaning-issue-0')).toBeTruthy();
+    expect(await services.vocabulary.list()).toHaveLength(1);
+
+    await fireEvent.press(screen.getByTestId('meaning-classify-0'));
+    expect(await screen.findByTestId('add-saved')).toHaveTextContent(/Saved 2 meanings of “run”/);
+    expect(await senses(services, 'run')).toEqual(['noun · cuộc chạy', 'verb · chạy']);
+    expect(await services.vocabulary.list()).toHaveLength(2);
+  });
+
+  it('can save a separate classified entry when the user prefers', async () => {
+    const services = await createTestServices([['run', 'chạy']]);
+    await renderApp(services);
+    await openAddWord();
+    await typeWord('run');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'chạy');
+    await fireEvent.press(screen.getByTestId('meaning-pos-0'));
+    await fireEvent.press(screen.getByTestId('meaning-0-pos-verb'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    await fireEvent.press(await screen.findByTestId('meaning-separate-0'));
+    await screen.findByTestId('add-saved');
+    expect(await senses(services, 'run')).toEqual(['null · chạy', 'verb · chạy']);
+  });
+
+  it('classifies the saved entry when that is the only choice made', async () => {
+    const services = await createTestServices([['run', 'chạy']]);
+    await renderApp(services);
+    await openAddWord();
+    await typeWord('run');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'chạy');
+    await fireEvent.press(screen.getByTestId('meaning-pos-0'));
+    await fireEvent.press(screen.getByTestId('meaning-0-pos-verb'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    await fireEvent.press(await screen.findByTestId('meaning-classify-0'));
+    expect(await screen.findByTestId('add-saved')).toHaveTextContent(/Marked “run” · chạy as verb/);
+    expect(await senses(services, 'run')).toEqual(['verb · chạy']);
+  });
+
+  it('asks before adding an unclassified copy of a classified meaning', async () => {
+    const services = await createTestServices([['run', 'chạy', 'verb']]);
+    await renderApp(services);
+    await openAddWord();
+    await typeWord('run');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'chạy');
+    await fireEvent.press(screen.getByTestId('add-save'));
+    expect(await screen.findByTestId('meaning-issue-0')).toHaveTextContent(/Saved as: verb · chạy/);
+    expect(await services.vocabulary.list()).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('meaning-separate-0'));
+    await screen.findByTestId('add-saved');
+    expect(await senses(services, 'run')).toEqual(['null · chạy', 'verb · chạy']);
+  });
+
+  it('refuses the same meaning listed twice', async () => {
+    const services = await createTestServices();
+    await renderApp(services);
+    await openAddWord();
+    await typeWord('run');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'chạy');
+    await fireEvent.press(screen.getByTestId('add-manual-meaning'));
+    await fireEvent.changeText(screen.getByTestId('meaning-input-1'), 'Chạy ');
+    await fireEvent.press(screen.getByTestId('add-save'));
+    expect(await screen.findByText('This is the same as meaning 1.')).toBeTruthy();
+    expect(await services.vocabulary.list()).toHaveLength(0);
+  });
+
+  it('saves nothing if storing one of several meanings fails', async () => {
+    const services = await createTestServices();
+    services.dictionary.answer('run', RUN_LOOKUP);
+    jest.spyOn(services.vocabulary, 'addMeanings').mockRejectedValueOnce(new Error('disk I/O error'));
+    await renderApp(services);
+    await openAddWord();
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-chạy'));
+    await fireEvent.press(screen.getByTestId('suggestion-cuộc chạy'));
+    await fireEvent.press(screen.getByTestId('add-save'));
+    expect(await screen.findByTestId('add-save-error')).toHaveTextContent(/Nothing was saved/);
+    expect(await services.vocabulary.list()).toHaveLength(0);
+    // The picks are kept so the user can try again.
+    expect(meaningValue(1)).toBe('cuộc chạy');
   });
 
   it('records an edited suggestion as the user’s own meaning', async () => {
@@ -167,16 +353,15 @@ describe('add word', () => {
     });
     await renderApp(services);
     await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'run');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
-    await fireEvent.press(await screen.findByTestId('meaning-chip-chảy'));
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'chạy');
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-chảy'));
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'chạy');
     await fireEvent.press(screen.getByTestId('add-save'));
     await screen.findByTestId('add-saved');
     expect((await services.vocabulary.findSenses('run'))[0]?.verificationStatus).toBe('word_found');
   });
 
-  it('lets the user type a meaning when there is no Vietnamese translation', async () => {
+  it('makes up no meaning when the dictionary has no Vietnamese translation', async () => {
     const services = await createTestServices();
     services.dictionary.answer('house', {
       status: 'found',
@@ -187,12 +372,15 @@ describe('add word', () => {
     });
     await renderApp(services);
     await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'house');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
+    await lookUp(services, 'house');
     expect(await screen.findByTestId('lookup-no-translation')).toBeTruthy();
+    expect(screen.getByText(/none is made up for you/)).toBeTruthy();
     expect(screen.getByText(/A structure serving as an abode/)).toBeTruthy();
+    // Nothing is filled in from the English definition.
+    expect(meaningValue(0)).toBe('');
+    expect(screen.getByTestId('add-save')).toBeDisabled();
 
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'ngôi nhà');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'ngôi nhà');
     await fireEvent.press(screen.getByTestId('add-save'));
     await screen.findByTestId('add-saved');
     expect((await services.vocabulary.findSenses('house'))[0]?.verificationStatus).toBe('word_found');
@@ -211,12 +399,12 @@ describe('add word', () => {
       services.dictionary.fallback = { status: 'error', reason };
       await renderApp(services);
       await openAddWord();
-      await fireEvent.changeText(screen.getByTestId('add-word-input'), 'window');
-      await fireEvent.press(screen.getByTestId('add-lookup'));
+      await lookUp(services, 'window');
       expect(await screen.findByTestId(testId)).toBeTruthy();
       expect(screen.getByText(title)).toBeTruthy();
+      expect(meaningValue(0)).toBe('');
 
-      await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'cửa sổ');
+      await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'cửa sổ');
       await fireEvent.press(screen.getByTestId('add-save'));
       await screen.findByTestId('add-saved');
       expect((await services.vocabulary.findSenses('window'))[0]?.verificationStatus).toBe(
@@ -229,13 +417,14 @@ describe('add word', () => {
     const services = await createTestServices();
     await renderApp(services);
     await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'bridge');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'cây cầu');
+    await typeWord('bridge');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'cây cầu');
     await fireEvent.press(screen.getByTestId('add-save'));
     await screen.findByTestId('add-saved');
     expect(services.dictionary.calls).toEqual([]);
     expect((await services.vocabulary.findSenses('bridge'))[0]).toMatchObject({
       meaning: 'cây cầu',
+      partOfSpeech: null,
       verificationStatus: 'unverified',
     });
   });
@@ -245,8 +434,7 @@ describe('add word', () => {
     services.dictionary.answer('zzqx', { status: 'not_found', word: 'zzqx' });
     await renderApp(services);
     await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'zzqx');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
+    await lookUp(services, 'zzqx');
     expect(await screen.findByTestId('lookup-not-found')).toBeTruthy();
   });
 
@@ -254,24 +442,49 @@ describe('add word', () => {
     const services = await createTestServices();
     await renderApp(services);
     await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'abc123');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
+    await lookUp(services, 'abc123');
     expect(
       await screen.findByText('Use letters only (spaces, hyphens and apostrophes are fine).'),
     ).toBeTruthy();
     expect(services.dictionary.calls).toEqual([]);
   });
 
-  it('keeps Save disabled while the word or meaning is empty', async () => {
+  it('keeps Save disabled while the word or every meaning is empty', async () => {
     await renderApp(await createTestServices());
     await openAddWord();
     expect(screen.getByTestId('add-save')).toBeDisabled();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), '   ');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'x');
+    await typeWord('   ');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'x');
     expect(screen.getByTestId('add-save')).toBeDisabled();
   });
 
-  it('shows saved meanings on lookup and still looks the word up for another one', async () => {
+  it('drops suggestions picked for a different word but keeps typed meanings', async () => {
+    const services = await createTestServices();
+    services.dictionary.answer('run', RUN_LOOKUP);
+    await renderApp(services);
+    await openAddWord();
+    await lookUp(services, 'run');
+    await fireEvent.press(await screen.findByTestId('suggestion-chạy'));
+    await fireEvent.press(screen.getByTestId('add-manual-meaning'));
+    await fireEvent.changeText(screen.getByTestId('meaning-input-1'), 'tự gõ');
+    await typeWord('walk');
+    expect(meaningValue(0)).toBe('tự gõ');
+    expect(screen.queryByTestId('meaning-input-1')).toBeNull();
+  });
+
+  it('shows newly added words in the library after going back', async () => {
+    const services = await createTestServices();
+    await renderApp(services);
+    await openAddWord();
+    await typeWord('apple');
+    await fireEvent.changeText(screen.getByTestId('meaning-input-0'), 'quả táo');
+    await fireEvent.press(screen.getByTestId('add-save'));
+    await screen.findByTestId('add-saved');
+    await fireEvent.press(screen.getByTestId('header-back'));
+    expect(await screen.findByText('quả táo')).toBeTruthy();
+  });
+
+  it('lists saved meanings on lookup and still looks the word up for others', async () => {
     const services = await createTestServices([['House', 'ngôi nhà', 'noun']]);
     services.dictionary.answer('house', {
       status: 'found',
@@ -282,126 +495,14 @@ describe('add word', () => {
     });
     await renderApp(services);
     await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), ' house ');
-    await fireEvent.press(screen.getByTestId('add-lookup'));
+    await lookUp(services, ' house ');
     expect(await screen.findByTestId('add-existing-senses')).toBeTruthy();
     expect(screen.getByText(/Saved meanings: noun · ngôi nhà/)).toBeTruthy();
     expect(services.dictionary.calls).toEqual(['house']);
-
-    await fireEvent.press(await screen.findByTestId('meaning-chip-chứa'));
+    await fireEvent.press(await screen.findByTestId('suggestion-chứa'));
     await fireEvent.press(screen.getByTestId('add-save'));
     await screen.findByTestId('add-saved');
-    const senses = await services.vocabulary.findSenses('house');
-    expect(senses.map(w => `${w.partOfSpeech} · ${w.meaning}`).sort()).toEqual([
-      'noun · ngôi nhà',
-      'verb · chứa',
-    ]);
-  });
-
-  it('saves another meaning of a word that is already in the notebook', async () => {
-    const services = await createTestServices([['river', 'dòng sông']]);
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'River');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'sông');
-    await fireEvent.press(screen.getByTestId('add-save'));
-    await screen.findByTestId('add-saved');
-    expect(await services.vocabulary.list()).toHaveLength(2);
-  });
-
-  it('warns about an exact duplicate on save, saves nothing and offers to edit it', async () => {
-    const services = await createTestServices([['peace', 'hòa bình', 'noun']]);
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), ' PEACE ');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'Hoà  bình');
-    await fireEvent.press(screen.getByTestId('pos-chip-noun'));
-    await fireEvent.press(screen.getByTestId('add-save'));
-    expect(await screen.findByTestId('add-duplicate')).toBeTruthy();
-    expect(screen.getByText('Saved as: noun · hòa bình')).toBeTruthy();
-    expect(await services.vocabulary.list()).toHaveLength(1);
-
-    await fireEvent.press(screen.getByText('Edit it instead'));
-    expect(await screen.findByTestId('edit-word-screen')).toBeTruthy();
-  });
-
-  it('offers to classify a saved unclassified entry instead of adding a second one', async () => {
-    const services = await createTestServices([['run', 'chạy']]);
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'run');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'chạy');
-    await fireEvent.press(screen.getByTestId('pos-chip-verb'));
-    await fireEvent.press(screen.getByTestId('add-save'));
-    expect(await screen.findByTestId('add-classify-existing')).toBeTruthy();
-    expect(await services.vocabulary.list()).toHaveLength(1);
-
-    await fireEvent.press(screen.getByTestId('add-classify'));
-    expect(await screen.findByTestId('add-saved')).toHaveTextContent(/Marked “run” · chạy as verb/);
-    expect(await services.vocabulary.list()).toEqual([
-      expect.objectContaining({ word: 'run', meaning: 'chạy', partOfSpeech: 'verb' }),
-    ]);
-  });
-
-  it('can save a separate classified entry when the user prefers', async () => {
-    const services = await createTestServices([['run', 'chạy']]);
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'run');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'chạy');
-    await fireEvent.press(screen.getByTestId('pos-chip-verb'));
-    await fireEvent.press(screen.getByTestId('add-save'));
-    await fireEvent.press(await screen.findByTestId('add-save-separate'));
-    await screen.findByTestId('add-saved');
-    expect((await services.vocabulary.findSenses('run')).map(w => String(w.partOfSpeech)).sort()).toEqual([
-      'null',
-      'verb',
-    ]);
-  });
-
-  it('asks before adding an unclassified copy of a classified entry', async () => {
-    const services = await createTestServices([['run', 'chạy', 'verb']]);
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'run');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'chạy');
-    await fireEvent.press(screen.getByTestId('add-save'));
-    expect(await screen.findByTestId('add-similar')).toBeTruthy();
-    expect(await services.vocabulary.list()).toHaveLength(1);
-
-    // Picking another word class saves it straight away.
-    await fireEvent.press(screen.getByTestId('pos-chip-noun'));
-    expect(screen.queryByTestId('add-similar')).toBeNull();
-    await fireEvent.press(screen.getByTestId('add-save'));
-    await screen.findByTestId('add-saved');
-    expect(await services.vocabulary.list()).toHaveLength(2);
-  });
-
-  it('saves an unclassified copy only after "Save anyway"', async () => {
-    const services = await createTestServices([['run', 'chạy', 'verb']]);
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'run');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'chạy');
-    await fireEvent.press(screen.getByTestId('add-save'));
-    await fireEvent.press(await screen.findByTestId('add-save-anyway'));
-    await screen.findByTestId('add-saved');
-    expect((await services.vocabulary.findSenses('run')).map(w => String(w.partOfSpeech)).sort()).toEqual([
-      'null',
-      'verb',
-    ]);
-  });
-
-  it('shows newly added words in the library after going back', async () => {
-    const services = await createTestServices();
-    await renderApp(services);
-    await openAddWord();
-    await fireEvent.changeText(screen.getByTestId('add-word-input'), 'apple');
-    await fireEvent.changeText(screen.getByTestId('add-meaning-input'), 'quả táo');
-    await fireEvent.press(screen.getByTestId('add-save'));
-    await screen.findByTestId('add-saved');
-    await fireEvent.press(screen.getByTestId('header-back'));
-    expect(await screen.findByText('quả táo')).toBeTruthy();
+    expect(await senses(services, 'house')).toEqual(['noun · ngôi nhà', 'verb · chứa']);
   });
 });
 

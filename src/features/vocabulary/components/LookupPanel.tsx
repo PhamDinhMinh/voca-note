@@ -1,10 +1,11 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Square, SquareCheck } from 'lucide-react-native';
 import { colors, radii, spacing } from '../../../app/theme/tokens';
 import { AppText } from '../../../shared/components/AppText';
 import { Banner } from '../../../shared/components/Banner';
 import { Button } from '../../../shared/components/Button';
-import { Chip } from '../../../shared/components/Chip';
+import { PressableScale } from '../../../shared/components/PressableScale';
 import type {
   DictionaryDefinition,
   DictionaryErrorReason,
@@ -35,11 +36,60 @@ const ERROR_COPY: Record<DictionaryErrorReason, { title: string; message: string
   },
 };
 
+/**
+ * How a suggestion compares with the notebook:
+ * - saved: the word already has it (same meaning and word class); can't be picked;
+ * - unclassified: the word has the meaning without a word class; picking it
+ *   lets the user give the saved entry this one.
+ */
+export type SuggestionState = 'saved' | 'unclassified' | null;
+
 export interface LookupPanelProps {
   state: LookupState;
-  selectedMeaning: string | null;
-  onSelectMeaning: (meaning: DictionaryMeaning) => void;
+  isPicked: (meaning: DictionaryMeaning) => boolean;
+  stateOf: (meaning: DictionaryMeaning) => SuggestionState;
+  onToggleMeaning: (meaning: DictionaryMeaning) => void;
   onRetry: () => void;
+}
+
+function Suggestion({
+  meaning,
+  picked,
+  state,
+  onToggle,
+}: {
+  meaning: DictionaryMeaning;
+  picked: boolean;
+  state: SuggestionState;
+  onToggle: () => void;
+}) {
+  const saved = state === 'saved';
+  const Icon = picked ? SquareCheck : Square;
+  const note = saved
+    ? 'Already saved'
+    : state === 'unclassified'
+      ? 'Saved without a part of speech'
+      : null;
+  return (
+    <PressableScale
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: picked, disabled: saved }}
+      accessibilityLabel={[meaning.text, meaning.partOfSpeech, note].filter(Boolean).join(', ')}
+      disabled={saved}
+      onPress={onToggle}
+      pressedScale={0.98}
+      style={[styles.suggestion, picked && styles.suggestionPicked, saved && styles.suggestionSaved]}
+      testID={`suggestion-${meaning.text}`}
+    >
+      <Icon size={22} color={saved ? colors.inkFaint : colors.brand} />
+      <View style={styles.suggestionTexts}>
+        <AppText color={saved ? colors.inkMuted : colors.ink}>{meaning.text}</AppText>
+        <AppText variant="caption" color={colors.inkMuted} testID={`suggestion-note-${meaning.text}`}>
+          {[meaning.partOfSpeech, note].filter(Boolean).join(' · ') || 'No part of speech given'}
+        </AppText>
+      </View>
+    </PressableScale>
+  );
 }
 
 function Definitions({ items }: { items: DictionaryDefinition[] }) {
@@ -65,7 +115,7 @@ function Definitions({ items }: { items: DictionaryDefinition[] }) {
   );
 }
 
-export function LookupPanel({ state, selectedMeaning, onSelectMeaning, onRetry }: LookupPanelProps) {
+export function LookupPanel({ state, isPicked, stateOf, onToggleMeaning, onRetry }: LookupPanelProps) {
   if (state.status === 'idle') {
     return (
       <AppText variant="caption" color={colors.inkMuted} testID="lookup-idle">
@@ -121,7 +171,7 @@ export function LookupPanel({ state, selectedMeaning, onSelectMeaning, onRetry }
         <Banner
           tone="info"
           title="No Vietnamese translation found"
-          message="The word exists, but the dictionary has no Vietnamese meaning for it. Type your own below."
+          message="The word exists, but the dictionary has no Vietnamese meaning for it, and none is made up for you. Type your own below; the English definitions may help."
         />
         {result.phonetic ? (
           <AppText variant="caption" color={colors.inkMuted}>
@@ -136,27 +186,27 @@ export function LookupPanel({ state, selectedMeaning, onSelectMeaning, onRetry }
   return (
     <View style={styles.card} testID="lookup-found">
       <View style={styles.cardHeader}>
-        <AppText variant="label">Pick a meaning</AppText>
+        <AppText variant="label">Pick one or more meanings</AppText>
         {result.phonetic ? (
           <AppText variant="caption" color={colors.inkMuted}>
             {result.phonetic}
           </AppText>
         ) : null}
       </View>
-      <View style={styles.chips} accessibilityRole="radiogroup">
+      <View style={styles.suggestions}>
         {result.meanings.map(meaning => (
-          <Chip
+          <Suggestion
             key={meaning.text}
-            label={meaning.text}
-            selected={selectedMeaning === meaning.text}
-            onPress={() => onSelectMeaning(meaning)}
-            testID={`meaning-chip-${meaning.text}`}
+            meaning={meaning}
+            picked={isPicked(meaning)}
+            state={stateOf(meaning)}
+            onToggle={() => onToggleMeaning(meaning)}
           />
         ))}
       </View>
       <AppText variant="caption" color={colors.inkMuted}>
         Suggestions come from Wiktionary via Free Dictionary API and may not be exact. Check before
-        saving — you can edit the meaning below.
+        saving — you can edit each picked meaning below.
       </AppText>
     </View>
   );
@@ -184,10 +234,29 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     flexWrap: 'wrap',
   },
-  chips: {
+  suggestions: {
+    gap: spacing.xs,
+  },
+  suggestion: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  suggestionPicked: {
+    borderColor: colors.brand,
+    backgroundColor: colors.brandSoft,
+  },
+  suggestionSaved: {
+    opacity: 0.7,
+  },
+  suggestionTexts: {
+    flex: 1,
   },
   definitions: {
     gap: spacing.xs,

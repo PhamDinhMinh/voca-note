@@ -44,6 +44,32 @@ export interface VocabularyChanges {
   partOfSpeech?: PartOfSpeech | null;
 }
 
+/** One of several meanings saved together for the same word. */
+export interface NewMeaning {
+  meaning: string;
+  partOfSpeech?: PartOfSpeech | null;
+  verificationStatus: VerificationStatus;
+  /**
+   * What to do when only a missing word class tells this meaning apart from
+   * a saved one (see SimilarEntryError): give the saved, unclassified entry
+   * this word class, or save a separate entry. Unset raises the error.
+   */
+  resolution?: 'classify_existing' | 'separate';
+}
+
+export interface NewMeaningsInput {
+  word: string;
+  phonetic?: string | null;
+  meanings: NewMeaning[];
+}
+
+export interface SavedMeanings {
+  /** New entries, in input order. */
+  added: Vocabulary[];
+  /** Saved entries that were given a word class instead of being added again. */
+  classified: Vocabulary[];
+}
+
 export interface SaveOptions {
   /** Save even though a SimilarEntryError would be raised (the user confirmed). */
   allowSimilar?: boolean;
@@ -77,6 +103,20 @@ export class SimilarEntryError extends Error {
   ) {
     super(`"${existing[0]?.word}" with this meaning is already in your library`);
     this.name = 'SimilarEntryError';
+  }
+}
+
+/**
+ * Saving several meanings failed because of the one at `index`; `cause` says
+ * why. Nothing of the batch was saved.
+ */
+export class MeaningBatchError extends Error {
+  constructor(
+    public readonly index: number,
+    public readonly cause: DuplicateWordError | SimilarEntryError | VocabularyValidationError,
+  ) {
+    super(cause.message);
+    this.name = 'MeaningBatchError';
   }
 }
 
