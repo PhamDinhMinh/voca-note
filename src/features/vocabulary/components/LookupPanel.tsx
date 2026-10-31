@@ -52,16 +52,20 @@ export interface LookupPanelProps {
   onRetry: () => void;
 }
 
-function Suggestion({
+/** One dictionary meaning as a checkbox row. */
+export function Suggestion({
   meaning,
   picked,
   state,
   onToggle,
+  testIDPrefix = 'suggestion',
 }: {
   meaning: DictionaryMeaning;
   picked: boolean;
   state: SuggestionState;
   onToggle: () => void;
+  /** Rows are `${testIDPrefix}-${text}`, notes `${testIDPrefix}-note-${text}`. */
+  testIDPrefix?: string;
 }) {
   const saved = state === 'saved';
   const Icon = picked ? SquareCheck : Square;
@@ -79,12 +83,12 @@ function Suggestion({
       onPress={onToggle}
       pressedScale={0.98}
       style={[styles.suggestion, picked && styles.suggestionPicked, saved && styles.suggestionSaved]}
-      testID={`suggestion-${meaning.text}`}
+      testID={`${testIDPrefix}-${meaning.text}`}
     >
       <Icon size={22} color={saved ? colors.inkFaint : colors.brand} />
       <View style={styles.suggestionTexts}>
         <AppText color={saved ? colors.inkMuted : colors.ink}>{meaning.text}</AppText>
-        <AppText variant="caption" color={colors.inkMuted} testID={`suggestion-note-${meaning.text}`}>
+        <AppText variant="caption" color={colors.inkMuted} testID={`${testIDPrefix}-note-${meaning.text}`}>
           {[meaning.partOfSpeech, note].filter(Boolean).join(' · ') || 'No part of speech given'}
         </AppText>
       </View>
@@ -92,7 +96,7 @@ function Suggestion({
   );
 }
 
-function Definitions({ items }: { items: DictionaryDefinition[] }) {
+export function Definitions({ items }: { items: DictionaryDefinition[] }) {
   if (items.length === 0) {
     return null;
   }

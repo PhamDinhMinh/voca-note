@@ -1,6 +1,7 @@
 import type { VocabularyRepository } from '../repositories/VocabularyRepository';
 import type { QuizHistoryRepository } from '../repositories/QuizHistoryRepository';
 import type {
+  BulkSaveOptions,
   NewMeaningsInput,
   NewVocabularyInput,
   PartOfSpeech,
@@ -42,6 +43,13 @@ export class SyncedVocabularyRepository implements VocabularyRepository {
 
   async addMeanings(input: NewMeaningsInput): Promise<SavedMeanings> {
     const saved = await this.inner.addMeanings(input);
+    this.onWrite();
+    return saved;
+  }
+
+  async addEntries(groups: NewMeaningsInput[], options?: BulkSaveOptions): Promise<SavedMeanings> {
+    const saved = await this.inner.addEntries(groups, options);
+    // One backup request for the whole batch.
     this.onWrite();
     return saved;
   }

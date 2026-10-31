@@ -68,6 +68,16 @@ export interface SavedMeanings {
   added: Vocabulary[];
   /** Saved entries that were given a word class instead of being added again. */
   classified: Vocabulary[];
+  /**
+   * Meanings left out because the word already has them (same meaning and
+   * word class); only with BulkSaveOptions.skipExisting.
+   */
+  skipped: Array<{ group: number; index: number; existing: Vocabulary }>;
+}
+
+export interface BulkSaveOptions {
+  /** Leave out exact duplicates of saved entries instead of failing the whole save. */
+  skipExisting?: boolean;
 }
 
 export interface SaveOptions {
@@ -107,13 +117,15 @@ export class SimilarEntryError extends Error {
 }
 
 /**
- * Saving several meanings failed because of the one at `index`; `cause` says
- * why. Nothing of the batch was saved.
+ * Saving several meanings failed because of the one at `index` (of the word
+ * at `group` when several words are saved together); `cause` says why.
+ * Nothing of the batch was saved.
  */
 export class MeaningBatchError extends Error {
   constructor(
     public readonly index: number,
     public readonly cause: DuplicateWordError | SimilarEntryError | VocabularyValidationError,
+    public readonly group = 0,
   ) {
     super(cause.message);
     this.name = 'MeaningBatchError';

@@ -1,5 +1,6 @@
 import type { SqlDatabase, SqlExecutor, SqlRow } from '../database/types';
 import {
+  BulkSaveOptions,
   DuplicateWordError,
   MeaningBatchError,
   NewMeaningsInput,
@@ -48,6 +49,12 @@ export interface VocabularyRepository {
    * (MeaningBatchError), none is saved.
    */
   addMeanings(input: NewMeaningsInput): Promise<SavedMeanings>;
+  /**
+   * Saves meanings of several words in one transaction, with the rules of
+   * addMeanings for each word. Any failure (MeaningBatchError, with the
+   * word's index as `group`) saves nothing.
+   */
+  addEntries(groups: NewMeaningsInput[], options?: BulkSaveOptions): Promise<SavedMeanings>;
   /** Same duplicate rules as add(), checked against every other entry. */
   update(id: string, changes: VocabularyChanges, options?: SaveOptions): Promise<Vocabulary>;
   remove(id: string): Promise<void>;
@@ -243,56 +250,85 @@ export class SqliteVocabularyRepository implements VocabularyRepository {
   }
 
   async addMeanings(input: NewMeaningsInput): Promise<SavedMeanings> {
-    const word = requireValid('word', input.word);
+    // A bad word or no meaning at all is about the whole form, not one meaning.
+    requireValid('word', input.word);
     if (input.meanings.length === 0) {
       throw new VocabularyValidationError('meaning', 'Add a Vietnamese meaning.');
     }
+    return this.addEntries([input]);
+  }
+
+  async addEntries(
+    groups: NewMeaningsInput[],
+    options: BulkSaveOptions = {},
+  ): Promise<SavedMeanings> {
     const timestamp = this.now().toISOString();
-    const entries = input.meanings.map((m, index) => {
+    // Everything is validated before the transaction starts.
+    const prepared = groups.map((input, group) => {
+      const fail = (index: number, cause: MeaningBatchError['cause']) =>
+        new MeaningBatchError(index, cause, group);
+      let word: string;
       try {
-        return this.newEntry(
-          word,
-          requireValid('meaning', m.meaning),
-          requirePartOfSpeech(m.partOfSpeech),
-          input.phonetic,
-          m.verificationStatus,
-          timestamp,
-        );
+        word = requireValid('word', input.word);
       } catch (error) {
-        throw error instanceof VocabularyValidationError ? new MeaningBatchError(index, error) : error;
+        throw error instanceof VocabularyValidationError ? fail(0, error) : error;
       }
-    });
-    entries.forEach((entry, index) => {
-      const earlier = entries.slice(0, index).findIndex(other => isRepeatOf(entry, other));
-      if (earlier >= 0) {
-        throw new MeaningBatchError(index, new DuplicateWordError(word, entries[earlier].id));
+      if (input.meanings.length === 0) {
+        throw fail(0, new VocabularyValidationError('meaning', 'Add a Vietnamese meaning.'));
       }
+      const entries = input.meanings.map((m, index) => {
+        try {
+          return this.newEntry(
+            word,
+            requireValid('meaning', m.meaning),
+            requirePartOfSpeech(m.partOfSpeech),
+            input.phonetic,
+            m.verificationStatus,
+            timestamp,
+          );
+        } catch (error) {
+          throw error instanceof VocabularyValidationError ? fail(index, error) : error;
+        }
+      });
+      entries.forEach((entry, index) => {
+        const earlier = entries.slice(0, index).findIndex(other => isRepeatOf(entry, other));
+        if (earlier >= 0) {
+          throw fail(index, new DuplicateWordError(word, entries[earlier].id));
+        }
+      });
+      return { word, entries, meanings: input.meanings, fail };
     });
 
-    const result: SavedMeanings = { added: [], classified: [] };
+    const result: SavedMeanings = { added: [], classified: [], skipped: [] };
     // One transaction: a failure anywhere leaves the notebook as it was.
     await this.db.transaction(async tx => {
-      for (const [index, entry] of entries.entries()) {
-        const { resolution } = input.meanings[index];
-        const clash = findClash(entry.partOfSpeech, await this.sameMeaning(tx, entry));
-        if (clash?.kind === 'exact') {
-          throw new MeaningBatchError(index, new DuplicateWordError(word, clash.existing.id));
+      for (const [group, { word, entries, meanings, fail }] of prepared.entries()) {
+        for (const [index, entry] of entries.entries()) {
+          const { resolution } = meanings[index];
+          const clash = findClash(entry.partOfSpeech, await this.sameMeaning(tx, entry));
+          if (clash?.kind === 'exact') {
+            if (options.skipExisting) {
+              result.skipped.push({ group, index, existing: clash.existing });
+              continue;
+            }
+            throw fail(index, new DuplicateWordError(word, clash.existing.id));
+          }
+          if (clash && clash.kind === 'unclassified' && resolution === 'classify_existing') {
+            const [existing] = clash.existing;
+            const classified = { ...existing, partOfSpeech: entry.partOfSpeech, updatedAt: timestamp };
+            await tx.execute(
+              'UPDATE words SET part_of_speech = ?, updated_at = ?, synced = 0 WHERE id = ?',
+              [classified.partOfSpeech, classified.updatedAt, existing.id],
+            );
+            result.classified.push(classified);
+            continue;
+          }
+          if (clash && resolution !== 'separate') {
+            throw fail(index, new SimilarEntryError(clash.kind, clash.existing));
+          }
+          await this.insert(tx, entry);
+          result.added.push(entry);
         }
-        if (clash && clash.kind === 'unclassified' && resolution === 'classify_existing') {
-          const [existing] = clash.existing;
-          const classified = { ...existing, partOfSpeech: entry.partOfSpeech, updatedAt: timestamp };
-          await tx.execute(
-            'UPDATE words SET part_of_speech = ?, updated_at = ?, synced = 0 WHERE id = ?',
-            [classified.partOfSpeech, classified.updatedAt, existing.id],
-          );
-          result.classified.push(classified);
-          continue;
-        }
-        if (clash && resolution !== 'separate') {
-          throw new MeaningBatchError(index, new SimilarEntryError(clash.kind, clash.existing));
-        }
-        await this.insert(tx, entry);
-        result.added.push(entry);
       }
     });
     return result;

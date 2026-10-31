@@ -15,6 +15,8 @@ import { PartOfSpeechPicker } from './PartOfSpeechPicker';
 /** What the last save check said about this meaning; see AddWordScreen. */
 export type DraftIssue =
   | { kind: 'error'; message: string }
+  /** Informational; does not stop saving. */
+  | { kind: 'notice'; message: string }
   | { kind: 'choose_classify'; title: string; message: string }
   | { kind: 'choose_separate'; title: string; message: string };
 
@@ -32,6 +34,8 @@ export interface MeaningDraftCardProps {
   /** Answers a choose_* issue. */
   onResolve: (resolution: 'classify_existing' | 'separate') => void;
   onSubmitEditing?: () => void;
+  /** Prefix of every test ID, so several words' cards can share a screen. */
+  testIDPrefix?: string;
 }
 
 /** One meaning to be saved: editable text and an optional word class. */
@@ -46,13 +50,15 @@ export function MeaningDraftCard({
   onChangePartOfSpeech,
   onResolve,
   onSubmitEditing,
+  testIDPrefix = 'meaning',
 }: MeaningDraftCardProps) {
+  const id = (suffix: string) => `${testIDPrefix}${suffix}`;
   // The ten word classes take several rows on a small phone; show them on demand.
   const [picking, setPicking] = useState(false);
   const Chevron = picking ? ChevronUp : ChevronDown;
 
   return (
-    <View style={styles.card} testID={`meaning-${index}`}>
+    <View style={styles.card} testID={id(`-${index}`)}>
       <View style={styles.header}>
         <AppText variant="label" color={colors.inkMuted} style={styles.title}>
           Vietnamese meaning {index + 1} · {sourceLabel}
@@ -62,7 +68,7 @@ export function MeaningDraftCard({
             icon={X}
             label={`Remove meaning ${index + 1}`}
             onPress={onRemove}
-            testID={`meaning-remove-${index}`}
+            testID={id(`-remove-${index}`)}
           />
         ) : null}
       </View>
@@ -75,7 +81,7 @@ export function MeaningDraftCard({
         maxLength={200}
         returnKeyType="done"
         onSubmitEditing={onSubmitEditing}
-        testID={`meaning-input-${index}`}
+        testID={id(`-input-${index}`)}
       />
       <PressableScale
         accessibilityRole="button"
@@ -84,7 +90,7 @@ export function MeaningDraftCard({
         accessibilityHint="Shows the word classes to choose from"
         onPress={() => setPicking(p => !p)}
         style={styles.posToggle}
-        testID={`meaning-pos-${index}`}
+        testID={id(`-pos-${index}`)}
       >
         <AppText variant="caption" color={colors.inkMuted}>
           Part of speech:
@@ -92,7 +98,7 @@ export function MeaningDraftCard({
         <AppText
           variant="label"
           color={partOfSpeech ? colors.brand : colors.inkMuted}
-          testID={`meaning-pos-value-${index}`}
+          testID={id(`-pos-value-${index}`)}
         >
           {partOfSpeechLabel(partOfSpeech)}
         </AppText>
@@ -102,14 +108,17 @@ export function MeaningDraftCard({
         <PartOfSpeechPicker
           value={partOfSpeech}
           onChange={onChangePartOfSpeech}
-          testIDPrefix={`meaning-${index}-pos`}
+          testIDPrefix={id(`-${index}-pos`)}
           showLabel={false}
         />
       ) : null}
-      {issue && issue.kind !== 'error' ? (
+      {issue?.kind === 'notice' ? (
+        <Banner tone="info" message={issue.message} testID={id(`-notice-${index}`)} />
+      ) : null}
+      {issue && (issue.kind === 'choose_classify' || issue.kind === 'choose_separate') ? (
         <Banner
           tone="info"
-          testID={`meaning-issue-${index}`}
+          testID={id(`-issue-${index}`)}
           title={issue.title}
           message={issue.message}
           action={
@@ -121,7 +130,7 @@ export function MeaningDraftCard({
                   compact
                   style={styles.inlineAction}
                   onPress={() => onResolve('classify_existing')}
-                  testID={`meaning-classify-${index}`}
+                  testID={id(`-classify-${index}`)}
                 />
               ) : null}
               <Button
@@ -130,7 +139,7 @@ export function MeaningDraftCard({
                 compact
                 style={styles.inlineAction}
                 onPress={() => onResolve('separate')}
-                testID={`meaning-separate-${index}`}
+                testID={id(`-separate-${index}`)}
               />
             </View>
           }

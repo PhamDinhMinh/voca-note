@@ -8,27 +8,17 @@ import type { DictionaryMeaning } from '../../../data/dictionary/types';
 import {
   DuplicateWordError,
   MeaningBatchError,
-  NewMeaning,
-  PartOfSpeech,
   SavedMeanings,
   SimilarEntryError,
-  VerificationStatus,
   Vocabulary,
   VocabularyValidationError,
 } from '../../../domain/vocabulary/types';
 import {
-  fromDictionaryPartOfSpeech,
-  partOfSpeechLabel,
-} from '../../../domain/vocabulary/partOfSpeech';
-import { clashWithSenses } from '../../../domain/vocabulary/duplicates';
-import {
   cleanMeaning,
-  normalizeMeaning,
   normalizeWord,
   validateMeaning,
   validateWord,
 } from '../../../domain/vocabulary/validation';
-import type { MeaningCheck } from '../../../data/repositories/VocabularyRepository';
 import { AppText } from '../../../shared/components/AppText';
 import { Banner } from '../../../shared/components/Banner';
 import { Button } from '../../../shared/components/Button';
@@ -38,79 +28,18 @@ import { ScreenHeader } from '../../../shared/components/ScreenHeader';
 import { TextField } from '../../../shared/components/TextField';
 import { LookupPanel, SuggestionState } from '../components/LookupPanel';
 import { DraftIssue, MeaningDraftCard } from '../components/MeaningDraftCard';
-import { LookupState, useDictionaryLookup } from '../hooks/useDictionaryLookup';
-
-/** Records where the meaning came from; see VerificationStatus. */
-function verificationFor(
-  lookup: LookupState,
-  word: string,
-  meaning: string,
-): { status: VerificationStatus; phonetic: string | null } {
-  if (
-    lookup.status !== 'done' ||
-    lookup.result.status !== 'found' ||
-    normalizeWord(lookup.word) !== normalizeWord(word)
-  ) {
-    return { status: 'unverified', phonetic: null };
-  }
-  const picked = lookup.result.meanings.some(
-    m => normalizeMeaning(m.text) === normalizeMeaning(meaning),
-  );
-  return {
-    status: picked ? 'dictionary_match' : 'word_found',
-    phonetic: lookup.result.phonetic,
-  };
-}
-
-/** A meaning about to be saved, picked from the dictionary or typed by the user. */
-interface Draft {
-  key: string;
-  /** The dictionary suggestion it started from; null when typed by the user. */
-  suggestion: DictionaryMeaning | null;
-  text: string;
-  partOfSpeech: PartOfSpeech | null;
-  /** The user's answer to a near-duplicate question (see SimilarEntryError). */
-  resolution?: NewMeaning['resolution'];
-}
-
-const describeEntry = (entry: Vocabulary) =>
-  `${partOfSpeechLabel(entry.partOfSpeech)} · ${entry.meaning}`;
-
-const isBlank = (draft: Draft) => draft.text.trim() === '';
-
-/** Turns a save check into what the meaning's card should say; null when it can be saved. */
-function issueFor(
-  check: MeaningCheck,
-  draft: Draft,
-  drafts: Draft[],
-  filled: Draft[],
-): DraftIssue | null {
-  if (!check) {
-    return null;
-  }
-  if (check.kind === 'repeated') {
-    const other = drafts.indexOf(filled[check.of]) + 1;
-    return { kind: 'error', message: `This is the same as meaning ${other}.` };
-  }
-  if (check.kind === 'exact') {
-    return { kind: 'error', message: `Already saved: ${describeEntry(check.existing)}.` };
-  }
-  if (draft.resolution) {
-    return null;
-  }
-  if (check.kind === 'unclassified') {
-    return {
-      kind: 'choose_classify',
-      title: 'Already saved without a part of speech',
-      message: `“${check.existing[0].meaning}” is in your notebook unclassified. Mark that entry as ${draft.partOfSpeech} instead of adding a second one?`,
-    };
-  }
-  return {
-    kind: 'choose_separate',
-    title: 'Already saved with a part of speech',
-    message: `Saved as: ${check.existing.map(describeEntry).join('; ')}. Pick a part of speech for this one, or save it unclassified anyway.`,
-  };
-}
+import { AddModeSwitch } from '../components/AddModeSwitch';
+import { useDictionaryLookup } from '../hooks/useDictionaryLookup';
+import {
+  Draft,
+  describeEntry,
+  draftFromSuggestion,
+  isBlank,
+  issueFor,
+  suggestionState,
+  verificationFor,
+} from '../meaningDrafts';
+import { BulkAddForm } from './BulkAddForm';
 
 function savedTitle(word: string, saved: SavedMeanings): string {
   const { added, classified } = saved;
@@ -146,6 +75,9 @@ export function AddWordScreen({ navigation }: RootScreenProps<'AddWord'>) {
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [mode, setMode] = useState<'single' | 'bulk'>('single');
+  const modeSwitch = <AddModeSwitch mode={mode} onChange={setMode} />;
+  const lookedUp = lookup.status === 'done' ? lookup : null;
 
   const filledCount = drafts.filter(d => !isBlank(d)).length;
 
@@ -189,17 +121,7 @@ export function AddWordScreen({ navigation }: RootScreenProps<'AddWord'>) {
   const isPicked = (meaning: DictionaryMeaning) =>
     drafts.some(d => d.suggestion?.text === meaning.text);
 
-  const stateOf = (meaning: DictionaryMeaning): SuggestionState => {
-    const clash = clashWithSenses(
-      meaning.text,
-      fromDictionaryPartOfSpeech(meaning.partOfSpeech),
-      senses,
-    );
-    if (!clash) {
-      return null;
-    }
-    return clash.kind === 'unclassified' ? 'unclassified' : 'saved';
-  };
+  const stateOf = (meaning: DictionaryMeaning): SuggestionState => suggestionState(meaning, senses);
 
   const onToggleMeaning = (meaning: DictionaryMeaning) => {
     if (isPicked(meaning)) {
@@ -209,12 +131,7 @@ export function AddWordScreen({ navigation }: RootScreenProps<'AddWord'>) {
     changeDrafts([
       // An empty "type your own" box is replaced by the first pick.
       ...drafts.filter(d => !(d.suggestion === null && isBlank(d))),
-      {
-        key: `draft-${nextKey.current++}`,
-        suggestion: meaning,
-        text: meaning.text,
-        partOfSpeech: fromDictionaryPartOfSpeech(meaning.partOfSpeech),
-      },
+      draftFromSuggestion(`draft-${nextKey.current++}`, meaning),
     ]);
   };
 
@@ -262,13 +179,13 @@ export function AddWordScreen({ navigation }: RootScreenProps<'AddWord'>) {
         setIssues(found);
         return;
       }
-      const phonetic = verificationFor(lookup, wordResult.value, meanings[0].meaning).phonetic;
+      const phonetic = verificationFor(lookedUp, wordResult.value, meanings[0].meaning).phonetic;
       const saved = await vocabulary.addMeanings({
         word: wordResult.value,
         phonetic,
         meanings: filled.map((d, i) => ({
           ...meanings[i],
-          verificationStatus: verificationFor(lookup, wordResult.value, meanings[i].meaning).status,
+          verificationStatus: verificationFor(lookedUp, wordResult.value, meanings[i].meaning).status,
           resolution: d.resolution,
         })),
       });
@@ -309,6 +226,10 @@ export function AddWordScreen({ navigation }: RootScreenProps<'AddWord'>) {
 
   const lookupDone = lookup.status === 'done' && lookup.result.status === 'found';
 
+  if (mode === 'bulk') {
+    return <BulkAddForm onBack={() => navigation.goBack()} modeSwitch={modeSwitch} />;
+  }
+
   return (
     <Screen testID="add-word-screen">
       <FormLayout
@@ -325,6 +246,8 @@ export function AddWordScreen({ navigation }: RootScreenProps<'AddWord'>) {
           />
         }
       >
+        {modeSwitch}
+
         {savedMessage ? (
           <Banner
             tone="success"
