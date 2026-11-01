@@ -119,6 +119,18 @@ export const MIGRATIONS: Migration[] = [
     ],
     up: backfillComparisonKeys,
   },
+  {
+    // One-time data imports (approved word lists) that have been applied,
+    // so a list never comes back after the user edits or deletes its words.
+    version: 5,
+    statements: [
+      `CREATE TABLE imports (
+        id TEXT PRIMARY KEY NOT NULL,
+        completed_at TEXT NOT NULL,
+        report TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

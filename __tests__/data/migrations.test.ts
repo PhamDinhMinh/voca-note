@@ -28,6 +28,7 @@ describe('runMigrations', () => {
     expect(await runMigrations(db)).toBe(LATEST_SCHEMA_VERSION);
     expect(await tableNames(db)).toEqual([
       'deleted_words',
+      'imports',
       'quiz_answers',
       'quiz_sessions',
       'sync_meta',
@@ -146,7 +147,7 @@ describe('upgrading a V1.1 notebook (schema 3) to multiple meanings (schema 4)',
     expect(await getSchemaVersion(db)).toBe(3);
     const before = await snapshot(db);
 
-    expect(await runMigrations(db)).toBe(4);
+    expect(await runMigrations(db)).toBe(LATEST_SCHEMA_VERSION);
     expect(await snapshot(db)).toEqual(before);
     const { rows } = await db.execute('SELECT part_of_speech FROM words');
     expect(rows).toEqual([{ part_of_speech: null }, { part_of_speech: null }, { part_of_speech: null }]);
@@ -213,7 +214,7 @@ describe('upgrading a V1.1 notebook (schema 3) to multiple meanings (schema 4)',
     const columns = (await db.execute('PRAGMA table_info(words)')).rows.map(c => c.name);
     expect(columns).not.toContain('part_of_speech');
     // The next launch retries and succeeds.
-    expect(await runMigrations(db)).toBe(4);
+    expect(await runMigrations(db)).toBe(LATEST_SCHEMA_VERSION);
     expect(await snapshot(db)).toEqual(before);
     db.close();
   });
@@ -231,7 +232,7 @@ describe('upgrading a V1.1 notebook (schema 3) to multiple meanings (schema 4)',
       v3.close();
 
       const upgraded = createBetterSqliteDatabase(file);
-      expect(await runMigrations(upgraded)).toBe(4);
+      expect(await runMigrations(upgraded)).toBe(LATEST_SCHEMA_VERSION);
       expect(await new SqliteVocabularyRepository(upgraded).list()).toEqual([
         expect.objectContaining({ id: 'w1', word: 'cat', meaning: 'con mèo', partOfSpeech: null }),
       ]);
