@@ -126,3 +126,65 @@ describe('SqliteQuizHistoryRepository', () => {
     expect(await history.getResult('missing')).toBeNull();
   });
 });
+
+describe('listMissedWordIds', () => {
+  let db: SqlDatabase;
+  let history: SqliteQuizHistoryRepository;
+  let words: SqliteVocabularyRepository;
+
+  beforeEach(async () => {
+    db = await createMigratedTestDatabase();
+    history = new SqliteQuizHistoryRepository(db);
+    words = new SqliteVocabularyRepository(db);
+  });
+
+  afterEach(() => db.close());
+
+  const add = (word: string, meaning: string) =>
+    words.add({ word, meaning, verificationStatus: 'unverified' }).then(w => w.id);
+  const wrong = (wordId: string, at: string, timeout = false) =>
+    answer(wordId, {
+      questionId: `q-${wordId}-${at}`,
+      outcome: timeout ? 'timeout' : 'incorrect',
+      selectedAnswer: timeout ? null : 'sai',
+      points: 0,
+      answeredAt: at,
+    });
+  const right = (wordId: string, at: string) =>
+    answer(wordId, { questionId: `q-${wordId}-${at}`, answeredAt: at });
+
+  it('is empty without history', async () => {
+    expect(await history.listMissedWordIds()).toEqual([]);
+  });
+
+  it('lists words whose latest answer was wrong or timed out, once each', async () => {
+    const house = await add('house', 'ngôi nhà');
+    const run = await add('run', 'chạy');
+    const kem = await add('ice cream', 'kem');
+    const fixedLater = await add('river', 'dòng sông');
+    await history.saveResult(
+      result('s1', '2026-10-29T10:01:00.000Z', [
+        wrong(house, '2026-10-29T10:00:01.000Z'),
+        wrong(run, '2026-10-29T10:00:02.000Z', true),
+        right(kem, '2026-10-29T10:00:03.000Z'),
+        wrong(fixedLater, '2026-10-29T10:00:04.000Z'),
+      ]),
+    );
+    await history.saveResult(
+      result('s2', '2026-10-30T10:01:00.000Z', [
+        wrong(house, '2026-10-30T10:00:01.000Z'),
+        right(fixedLater, '2026-10-30T10:00:02.000Z'),
+      ]),
+    );
+    expect((await history.listMissedWordIds()).sort()).toEqual([house, run].sort());
+  });
+
+  it('forgets deleted words', async () => {
+    const house = await add('house', 'ngôi nhà');
+    await history.saveResult(
+      result('s1', '2026-10-29T10:01:00.000Z', [wrong(house, '2026-10-29T10:00:01.000Z')]),
+    );
+    await words.remove(house);
+    expect(await history.listMissedWordIds()).toEqual([]);
+  });
+});

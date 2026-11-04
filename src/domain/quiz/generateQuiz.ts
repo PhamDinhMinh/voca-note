@@ -32,6 +32,33 @@ function sanitize(items: QuizVocabularyItem[]): QuizVocabularyItem[] {
 }
 
 /**
+ * Puts the chosen targets first, so when one of them and an unchosen entry
+ * are the same word and meaning, sanitize keeps the chosen one.
+ */
+function chosenFirst(
+  items: QuizVocabularyItem[],
+  targetIds: readonly string[] | undefined,
+): QuizVocabularyItem[] {
+  if (!targetIds) {
+    return items;
+  }
+  const chosen = new Set(targetIds);
+  return [...items.filter(i => chosen.has(i.id)), ...items.filter(i => !chosen.has(i.id))];
+}
+
+/** The pool items a round may ask about. */
+function targetsIn(
+  pool: QuizVocabularyItem[],
+  targetIds: readonly string[] | undefined,
+): QuizVocabularyItem[] {
+  if (!targetIds) {
+    return pool;
+  }
+  const chosen = new Set(targetIds);
+  return pool.filter(i => chosen.has(i.id));
+}
+
+/**
  * Which meanings each word has and which words share each meaning, across the
  * whole pool. An option is a valid answer exactly when this says so, which is
  * what keeps every question to one correct option:
@@ -121,11 +148,11 @@ function playableTypes(
  */
 export function playableQuestionCount(
   items: QuizVocabularyItem[],
-  config: Pick<QuizConfig, 'questionCount' | 'optionCount'> & { mode?: QuizMode },
+  config: Pick<QuizConfig, 'questionCount' | 'optionCount' | 'targetIds'> & { mode?: QuizMode },
 ): number {
-  const pool = sanitize(items);
+  const pool = sanitize(chosenFirst(items, config.targetIds));
   const index = buildIndex(pool);
-  const playable = pool.filter(
+  const playable = targetsIn(pool, config.targetIds).filter(
     item => playableTypes(item, config.mode ?? 'mixed', config.optionCount, index).length > 0,
   );
   return Math.min(config.questionCount, playable.length);
@@ -206,9 +233,9 @@ export function generateQuiz(
   random: RandomSource = Math.random,
   createId: () => string = uuidv4,
 ): QuizGenerationResult {
-  const pool = sanitize(items);
+  const pool = sanitize(chosenFirst(items, config.targetIds));
   const index = buildIndex(pool);
-  const playable = shuffle(pool, random)
+  const playable = shuffle(targetsIn(pool, config.targetIds), random)
     .map(item => ({ item, types: playableTypes(item, config.mode, config.optionCount, index) }))
     .filter(entry => entry.types.length > 0)
     .slice(0, Math.max(0, config.questionCount));

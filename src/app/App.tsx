@@ -10,7 +10,7 @@ import { openAppDatabase } from '../data/database/opSqliteDatabase';
 import { SqliteVocabularyRepository } from '../data/repositories/VocabularyRepository';
 import { SqliteQuizHistoryRepository } from '../data/repositories/QuizHistoryRepository';
 import { FreeDictionaryClient } from '../data/dictionary/freeDictionaryClient';
-import { runApprovedVocabularyImport } from '../data/import/importApprovedVocabulary';
+import { runPendingImports } from '../data/import/importApprovedVocabulary';
 import { CloudBackup } from '../data/sync/CloudBackup';
 import { AuthSessionManager, SupabaseAuthClient } from '../data/sync/supabaseAuth';
 import { SupabaseSyncApi } from '../data/sync/supabaseSyncApi';
@@ -48,7 +48,7 @@ async function createDefaultServices(): Promise<AppServices> {
   };
   // Before the first backup, so the new words go up with it. A failure rolls
   // back its batch and is retried on the next launch.
-  await runApprovedVocabularyImport(db, local.vocabulary).catch(logImportError);
+  await runPendingImports(db, local.vocabulary).catch(logImportError);
   if (!isSyncConfigured) {
     return local;
   }

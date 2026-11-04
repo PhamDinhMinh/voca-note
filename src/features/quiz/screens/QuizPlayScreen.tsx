@@ -22,12 +22,12 @@ import { AnswerTile, AnswerTileState } from '../components/AnswerTile';
 import { FeedbackBanner } from '../components/FeedbackBanner';
 import { TimerBar } from '../components/TimerBar';
 import { useQuizGame } from '../hooks/useQuizGame';
-import { toQuizItems } from '../quizVocabulary';
+import { ALL_WORDS, loadQuizPool, QuizSource } from '../quizSource';
 
 type SetupState =
   | { status: 'loading' }
   | { status: 'ready'; questions: QuizQuestion[] }
-  | { status: 'insufficient' }
+  | { status: 'insufficient'; nothingToAsk: boolean }
   | { status: 'error' };
 
 function promptLabel(question: QuizQuestion): string {
@@ -201,35 +201,41 @@ function QuizGame({ mode, questions, onFinished, onQuit }: GameProps) {
 
 export function QuizPlayScreen({ navigation, route }: RootScreenProps<'QuizPlay'>) {
   const { vocabulary, quizHistory } = useServices();
-  const { mode, questionCount } = route.params;
+  const { mode, questionCount, source = ALL_WORDS } = route.params;
   const [setup, setSetup] = useState<SetupState>({ status: 'loading' });
   const [finishing, setFinishing] = useState(false);
-  const [outcome, setOutcome] = useState<{ result: QuizResult; saved: boolean } | null>(null);
+  const [outcome, setOutcome] = useState<{
+    result: QuizResult;
+    saved: boolean;
+    source: QuizSource;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
-    vocabulary
-      .list()
-      .then(words => {
+    loadQuizPool(source, vocabulary, quizHistory)
+      .then(({ items, targetIds }) => {
         if (!active) {
           return;
         }
-        const generated = generateQuiz(toQuizItems(words), {
+        const generated = generateQuiz(items, {
           ...DEFAULT_QUIZ_CONFIG,
           mode,
           questionCount,
+          targetIds,
         });
         setSetup(
           generated.ok && generated.questions.length > 0
             ? { status: 'ready', questions: generated.questions }
-            : { status: 'insufficient' },
+            : { status: 'insufficient', nothingToAsk: targetIds?.length === 0 },
         );
       })
       .catch(() => active && setSetup({ status: 'error' }));
     return () => {
       active = false;
     };
-  }, [vocabulary, mode, questionCount]);
+    // The source is read once per visit; params don't change while mounted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vocabulary, quizHistory, mode, questionCount]);
 
   // Confirm before abandoning a quiz in progress (back button, gestures, quit).
   usePreventRemove(setup.status === 'ready' && !finishing, ({ data }) => {
@@ -248,9 +254,9 @@ export function QuizPlayScreen({ navigation, route }: RootScreenProps<'QuizPlay'
       } catch {
         saved = false;
       }
-      setOutcome({ result, saved });
+      setOutcome({ result, saved, source });
     },
-    [quizHistory],
+    [quizHistory, source],
   );
 
   // Navigate only after the render that lifted the leave-confirmation guard.
@@ -278,23 +284,36 @@ export function QuizPlayScreen({ navigation, route }: RootScreenProps<'QuizPlay'
             onQuit={() => navigation.goBack()}
           />
         );
-      default:
+      default: {
+        const message =
+          setup.status === 'error'
+            ? 'Your words could not be loaded. Please try again.'
+            : setup.nothingToAsk
+            ? source.kind === 'missed'
+              ? 'You have no missed words right now. Nice work!'
+              : 'None of the words you picked are in your library any more.'
+            : source.kind === 'all'
+            ? 'You need at least 4 words with different meanings to play.'
+            : 'Your library needs at least 4 words with different meanings to make choices for these words.';
         return (
           <View style={styles.centerCard} testID="quiz-unavailable">
             <EmptyState
               icon={SearchX}
-              title={setup.status === 'error' ? "Couldn't start the quiz" : 'Not enough words'}
-              message={
+              title={
                 setup.status === 'error'
-                  ? 'Your words could not be loaded. Please try again.'
-                  : 'You need at least 4 words with different meanings to play.'
+                  ? "Couldn't start the quiz"
+                  : setup.nothingToAsk
+                  ? 'Nothing to practise'
+                  : 'Not enough words'
               }
+              message={message}
               action={<Button label="Back" onPress={() => navigation.goBack()} />}
             />
           </View>
         );
+      }
     }
-  }, [setup, mode, onFinished, navigation]);
+  }, [setup, mode, onFinished, navigation, source]);
 
   return (
     <Screen background={colors.stage} dark testID="quiz-play-screen">

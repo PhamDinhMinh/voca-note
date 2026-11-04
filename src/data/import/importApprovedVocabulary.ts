@@ -3,6 +3,7 @@ import type { VocabularyRepository } from '../repositories/VocabularyRepository'
 import type {
   NewMeaningsInput,
   PartOfSpeech,
+  Vocabulary,
 } from '../../domain/vocabulary/types';
 import {
   cleanMeaning,
@@ -10,9 +11,24 @@ import {
   normalizeWord,
 } from '../../domain/vocabulary/validation';
 import { APPROVED_TOEIC_2026_11_01 } from './approvedToeic20261101';
+import {
+  NEAR_DUPLICATES_2026_11_04,
+  WORD_LIST_2026_11_04,
+  WORD_LIST_2026_11_04_CLASSIFIED,
+} from './wordList20261104';
 
 /** Recorded in `imports` once the list has been applied; it never runs again. */
 export const TOEIC_2026_11_01_IMPORT_ID = 'toeic_2026_11_01';
+
+/**
+ * The first, unclassified version of the 2026-11-04 list. It only ever ran on
+ * installs of that day; newer installs record it as superseded.
+ */
+export const WORD_LIST_2026_11_04_IMPORT_ID = 'word_list_2026_11_04';
+
+/** The classified version of the 2026-11-04 list (56 entries). */
+export const WORD_LIST_2026_11_04_CLASSIFIED_IMPORT_ID =
+  'word_list_2026_11_04_classified';
 
 /** Word groups saved per transaction. */
 const BATCH_SIZE = 50;
@@ -155,28 +171,279 @@ export async function importApprovedRows(
   return report;
 }
 
+/** Runs `apply` unless the import `id` is recorded, then records it. */
+async function runOnce<T>(
+  db: SqlDatabase,
+  id: string,
+  apply: () => Promise<T>,
+  now: () => Date,
+): Promise<T | null> {
+  const done = await db.execute('SELECT 1 FROM imports WHERE id = ?', [id]);
+  if (done.rows.length) {
+    return null;
+  }
+  const report = await apply();
+  await db.execute(
+    'INSERT OR IGNORE INTO imports (id, completed_at, report) VALUES (?, ?, ?)',
+    [id, now().toISOString(), JSON.stringify(report)],
+  );
+  return report;
+}
+
 /**
  * Runs the approved TOEIC import once per install. Safe to call on every
  * launch: after it completes, words the user edits or deletes stay that way.
  */
-export async function runApprovedVocabularyImport(
+export function runApprovedVocabularyImport(
   db: SqlDatabase,
   repository: VocabularyRepository,
   now: () => Date = () => new Date(),
 ): Promise<ImportReport | null> {
-  const done = await db.execute('SELECT 1 FROM imports WHERE id = ?', [
+  return runOnce(
+    db,
     TOEIC_2026_11_01_IMPORT_ID,
-  ]);
-  if (done.rows.length) {
+    () => importApprovedRows(repository, APPROVED_TOEIC_2026_11_01),
+    now,
+  );
+}
+
+export type ClassifiedRow = readonly [
+  id: number,
+  word: string,
+  meanings: ReadonlyArray<
+    readonly [partOfSpeech: PartOfSpeech, meaning: string]
+  >,
+];
+
+/** A meaning of a listed word: "<list position>.<meaning number>", e.g. "4.2". */
+export type MeaningKey = string;
+
+export interface ClassifiedReport {
+  /** Meanings saved as new entries. */
+  added: MeaningKey[];
+  /**
+   * Entries the unclassified version of this list saved, given their word
+   * class and approved meaning in place (same id, so sync updates them).
+   */
+  updated: MeaningKey[];
+  /**
+   * Left out: the word already has this meaning (same_meaning), has each
+   * part of it in a meaning with the same or no word class (covered), or it
+   * only rewords a saved meaning (near_duplicate). Saved entries stay as
+   * they are.
+   */
+  skipped: Array<{
+    key: MeaningKey;
+    reason: 'same_meaning' | 'covered' | 'near_duplicate';
+  }>;
+}
+
+/** The senses of a meaning, compared as meanings are ("a; b" → a, b). */
+function meaningParts(meaning: string): string[] {
+  return normalizeMeaning(meaning)
+    .split(/\s*[;,]\s*/)
+    .filter(Boolean);
+}
+
+function skipReason(
+  meaning: string,
+  partOfSpeech: PartOfSpeech,
+  saved: ReadonlyArray<Pick<Vocabulary, 'meaning' | 'partOfSpeech'>>,
+): 'same_meaning' | 'covered' | null {
+  const usable = saved.filter(
+    s => s.partOfSpeech === null || s.partOfSpeech === partOfSpeech,
+  );
+  const key = normalizeMeaning(meaning);
+  if (usable.some(s => normalizeMeaning(s.meaning) === key)) {
+    return 'same_meaning';
+  }
+  const savedParts = new Set(usable.flatMap(s => meaningParts(s.meaning)));
+  return meaningParts(meaning).every(p => savedParts.has(p)) ? 'covered' : null;
+}
+
+export interface FirstVersion {
+  /** The unclassified list, to recognise the entries it saved. */
+  rows: readonly NewWordRow[];
+  /** When it completed; null if it never ran here. */
+  completedAt: string | null;
+}
+
+export type NewWordRow = readonly [id: number, word: string, meaning: string];
+
+/** How long the first version's saving may have taken before it was recorded. */
+const FIRST_VERSION_WINDOW_MS = 10 * 60_000;
+
+/**
+ * Applies the classified list. An entry the unclassified first version saved
+ * and nobody has touched since takes the word's first approved meaning in
+ * place; every other approved meaning is added unless the word already has
+ * it. Nothing else saved is changed, merged or removed.
+ */
+export async function applyClassifiedList(
+  repository: VocabularyRepository,
+  rows: readonly ClassifiedRow[],
+  first: FirstVersion,
+  nearDuplicates: ReadonlyArray<readonly [word: string, meaning: string]> = [],
+): Promise<ClassifiedReport> {
+  const report: ClassifiedReport = { added: [], updated: [], skipped: [] };
+  const firstMeaning = new Map(
+    first.rows.map(([, word, meaning]) => [normalizeWord(word), meaning]),
+  );
+  const firstAt = first.completedAt ? Date.parse(first.completedAt) : null;
+  const isFirstVersionEntry = (s: Vocabulary) =>
+    firstAt !== null &&
+    s.partOfSpeech === null &&
+    s.verificationStatus === 'unverified' &&
+    s.createdAt === s.updatedAt &&
+    s.meaning === firstMeaning.get(s.normalizedWord) &&
+    Date.parse(s.createdAt) <= firstAt &&
+    firstAt - Date.parse(s.createdAt) < FIRST_VERSION_WINDOW_MS;
+  const nearDuplicate = new Set(
+    nearDuplicates.map(
+      ([w, m]) => `${normalizeWord(w)}|${normalizeMeaning(m)}`,
+    ),
+  );
+
+  const groups: Array<{ input: NewMeaningsInput; keys: MeaningKey[] }> = [];
+  for (const [id, word, meanings] of rows) {
+    const senses = await repository.findSenses(word);
+    const own = senses.find(isFirstVersionEntry);
+    // Meanings to compare with: saved ones, then each approved one kept.
+    const saved: Array<Pick<Vocabulary, 'meaning' | 'partOfSpeech'>> =
+      senses.filter(s => s !== own);
+    const savedBefore = saved.length > 0;
+    const pending = meanings.map(([partOfSpeech, meaning], i) => ({
+      key: `${id}.${i + 1}`,
+      partOfSpeech,
+      meaning,
+    }));
+    const queued: typeof pending = [];
+    let ownUsed = !own;
+    for (const m of pending) {
+      const reason = skipReason(m.meaning, m.partOfSpeech, saved);
+      if (reason) {
+        report.skipped.push({ key: m.key, reason });
+        continue;
+      }
+      if (
+        savedBefore &&
+        nearDuplicate.has(
+          `${normalizeWord(word)}|${normalizeMeaning(m.meaning)}`,
+        )
+      ) {
+        report.skipped.push({ key: m.key, reason: 'near_duplicate' });
+        continue;
+      }
+      if (!ownUsed && own) {
+        ownUsed = true;
+        const updated = await repository.update(own.id, {
+          meaning: m.meaning,
+          partOfSpeech: m.partOfSpeech,
+        });
+        saved.push(updated);
+        report.updated.push(m.key);
+        continue;
+      }
+      queued.push(m);
+      saved.push(m);
+    }
+    if (queued.length) {
+      groups.push({
+        keys: queued.map(m => m.key),
+        input: {
+          word,
+          meanings: queued.map(m => ({
+            meaning: m.meaning,
+            partOfSpeech: m.partOfSpeech,
+            verificationStatus: 'unverified' as const,
+          })),
+        },
+      });
+    }
+  }
+
+  for (let i = 0; i < groups.length; i += BATCH_SIZE) {
+    const batch = groups.slice(i, i + BATCH_SIZE);
+    // Anything saved since the checks above is left alone (exact) or fails
+    // the batch, which rolls back and is retried on the next launch.
+    const result = await repository.addEntries(
+      batch.map(g => g.input),
+      { skipExisting: true },
+    );
+    const skippedKeys = new Set(
+      result.skipped.map(s => `${s.group}:${s.index}`),
+    );
+    batch.forEach((g, group) =>
+      g.keys.forEach((key, index) =>
+        skippedKeys.has(`${group}:${index}`)
+          ? report.skipped.push({ key, reason: 'same_meaning' })
+          : report.added.push(key),
+      ),
+    );
+  }
+  return report;
+}
+
+async function completedAt(
+  db: SqlDatabase,
+  id: string,
+): Promise<string | null> {
+  const { rows } = await db.execute(
+    'SELECT completed_at, report FROM imports WHERE id = ?',
+    [id],
+  );
+  if (!rows.length || String(rows[0].report).includes('"superseded_by"')) {
     return null;
   }
-  const report = await importApprovedRows(
-    repository,
-    APPROVED_TOEIC_2026_11_01,
+  return String(rows[0].completed_at);
+}
+
+/** Runs the classified 2026-11-04 list once per install. */
+export async function runClassifiedWordListImport(
+  db: SqlDatabase,
+  repository: VocabularyRepository,
+  now: () => Date = () => new Date(),
+): Promise<ClassifiedReport | null> {
+  const first: FirstVersion = {
+    rows: WORD_LIST_2026_11_04,
+    completedAt: await completedAt(db, WORD_LIST_2026_11_04_IMPORT_ID),
+  };
+  return runOnce(
+    db,
+    WORD_LIST_2026_11_04_CLASSIFIED_IMPORT_ID,
+    () =>
+      applyClassifiedList(
+        repository,
+        WORD_LIST_2026_11_04_CLASSIFIED,
+        first,
+        NEAR_DUPLICATES_2026_11_04,
+      ),
+    now,
   );
+}
+
+/**
+ * Every bundled list, oldest first, so a fresh install sees the same library
+ * the lists were checked against. Each list is recorded on its own: a failed
+ * list is retried on the next launch without running the others again.
+ */
+export async function runPendingImports(
+  db: SqlDatabase,
+  repository: VocabularyRepository,
+  now: () => Date = () => new Date(),
+): Promise<void> {
+  await runApprovedVocabularyImport(db, repository, now);
+  // Installs that never ran the unclassified version go straight to the
+  // classified one.
   await db.execute(
     'INSERT OR IGNORE INTO imports (id, completed_at, report) VALUES (?, ?, ?)',
-    [TOEIC_2026_11_01_IMPORT_ID, now().toISOString(), JSON.stringify(report)],
+    [
+      WORD_LIST_2026_11_04_IMPORT_ID,
+      now().toISOString(),
+      JSON.stringify({
+        superseded_by: WORD_LIST_2026_11_04_CLASSIFIED_IMPORT_ID,
+      }),
+    ],
   );
-  return report;
+  await runClassifiedWordListImport(db, repository, now);
 }

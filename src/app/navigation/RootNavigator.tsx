@@ -7,6 +7,7 @@ import { LibraryScreen } from '../../features/vocabulary/screens/LibraryScreen';
 import { AddWordScreen } from '../../features/vocabulary/screens/AddWordScreen';
 import { EditWordScreen } from '../../features/vocabulary/screens/EditWordScreen';
 import { QuizSetupScreen } from '../../features/quiz/screens/QuizSetupScreen';
+import { QuizWordPickerScreen } from '../../features/quiz/screens/QuizWordPickerScreen';
 import { QuizPlayScreen } from '../../features/quiz/screens/QuizPlayScreen';
 import { QuizResultsScreen } from '../../features/results/screens/QuizResultsScreen';
 import { ReviewScreen } from '../../features/results/screens/ReviewScreen';
@@ -41,6 +42,7 @@ export function RootNavigator() {
         <Stack.Screen name="AddWord" component={AddWordScreen} />
         <Stack.Screen name="EditWord" component={EditWordScreen} />
         <Stack.Screen name="QuizSetup" component={QuizSetupScreen} />
+        <Stack.Screen name="QuizWordPicker" component={QuizWordPickerScreen} />
         <Stack.Screen
           name="QuizPlay"
           component={QuizPlayScreen}

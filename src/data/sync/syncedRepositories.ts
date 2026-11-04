@@ -85,4 +85,8 @@ export class SyncedQuizHistoryRepository implements QuizHistoryRepository {
   getResult(sessionId: string) {
     return this.inner.getResult(sessionId);
   }
+
+  listMissedWordIds() {
+    return this.inner.listMissedWordIds();
+  }
 }

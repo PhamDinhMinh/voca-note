@@ -22,6 +22,12 @@ export interface QuizConfig {
   questionCount: number;
   optionCount: number;
   timeLimitMs: number;
+  /**
+   * Ask only about these entries (ids of the items). Wrong answers still come
+   * from every item, and every item still decides what counts as correct.
+   * Unset asks about any item.
+   */
+  targetIds?: readonly string[];
 }
 
 export const DEFAULT_QUIZ_CONFIG: Omit<QuizConfig, 'mode'> = {

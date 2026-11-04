@@ -25,7 +25,7 @@ function Stat({ label, value, color, testID }: { label: string; value: string; c
 }
 
 export function QuizResultsScreen({ navigation, route }: RootScreenProps<'QuizResults'>) {
-  const { result, saved } = route.params;
+  const { result, saved, source } = route.params;
   const insets = useSafeAreaInsets();
   const summary = useMemo(() => summarize(result), [result]);
 
@@ -118,6 +118,7 @@ export function QuizResultsScreen({ navigation, route }: RootScreenProps<'QuizRe
               navigation.replace('QuizPlay', {
                 mode: result.mode,
                 questionCount: result.questionCount,
+                source,
               })
             }
             style={styles.flex}

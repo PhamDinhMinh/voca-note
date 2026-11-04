@@ -16,6 +16,11 @@ export interface QuizHistoryRepository {
   saveResult(result: QuizResult): Promise<void>;
   listRecent(limit?: number): Promise<QuizSessionSummary[]>;
   getResult(sessionId: string): Promise<QuizResult | null>;
+  /**
+   * Saved entries whose most recent answer was wrong or ran out of time, so
+   * they leave the list once the player gets them right.
+   */
+  listMissedWordIds(): Promise<string[]>;
 }
 
 function mapSession(row: SqlRow): QuizSessionSummary {
@@ -104,6 +109,22 @@ export class SqliteQuizHistoryRepository implements QuizHistoryRepository {
       [limit],
     );
     return rows.map(mapSession);
+  }
+
+  async listMissedWordIds(): Promise<string[]> {
+    // Deleted words have word_id NULL; the join also skips any stale id.
+    const { rows } = await this.db.execute(
+      `SELECT a.word_id AS word_id
+         FROM quiz_answers a
+         JOIN words w ON w.id = a.word_id
+        WHERE a.is_correct = 0
+          AND NOT EXISTS (
+            SELECT 1 FROM quiz_answers later
+             WHERE later.word_id = a.word_id
+               AND (later.answered_at > a.answered_at
+                    OR (later.answered_at = a.answered_at AND later.id > a.id)))`,
+    );
+    return [...new Set(rows.map(r => String(r.word_id)))];
   }
 
   async getResult(sessionId: string): Promise<QuizResult | null> {
