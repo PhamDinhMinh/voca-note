@@ -1,0 +1,2437 @@
+{
+ "source": "iPhone12prm notebook after the 2026-11-05 sync (read-only copy, sha256 4ae397cb...)",
+ "entries": [
+  {
+   "id": "fe410528-aa8e-4bf3-b817-2bd3ad592438",
+   "word": "equipments",
+   "normalizedWord": "equipments",
+   "meaning": "thiết bị",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "28ab1a4d-0cb9-4e18-a00a-153978238563",
+   "word": "sitting",
+   "normalizedWord": "sitting",
+   "meaning": "ngồi xuống",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "4d9247f8-f98b-4ed3-b73b-8efb96d8cedc",
+   "word": "standing",
+   "normalizedWord": "standing",
+   "meaning": "đứng lên",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "23558ee9-bca7-4a4c-a0c2-d7d2771c11d2",
+   "word": "looking at",
+   "normalizedWord": "looking at",
+   "meaning": "nhìn",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "3ef0edea-e3ef-4b7e-991c-eee3f5b5bea5",
+   "word": "pointing at",
+   "normalizedWord": "pointing at",
+   "meaning": "chỉ",
+   "partOfSpeech": null,
+   "quizAnswers": 3
+  },
+  {
+   "id": "c83f2c94-364b-4898-a0ff-79eb392ae154",
+   "word": "leaning on",
+   "normalizedWord": "leaning on",
+   "meaning": "tựa vào",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "4ed4364a-1cad-44e5-826c-daa33bf26f21",
+   "word": "shaking hands",
+   "normalizedWord": "shaking hands",
+   "meaning": "bắt tay",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "d857d5f5-c5ab-4583-8448-12003c5a3949",
+   "word": "lifting",
+   "normalizedWord": "lifting",
+   "meaning": "đang nâng",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "3c651b04-b7c6-4fcd-a22b-3df9e7d479e4",
+   "word": "application",
+   "normalizedWord": "application",
+   "meaning": "đơn đăng ký",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "aff7abc9-cce9-4609-9326-cfc991a72203",
+   "word": "approval",
+   "normalizedWord": "approval",
+   "meaning": "sự phê duyệt",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "4e0e331f-f777-4184-af49-b98e616a04f2",
+   "word": "achievement",
+   "normalizedWord": "achievement",
+   "meaning": "thành tựu",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "5391681e-a3cb-4a5e-9700-ddd9b7abcd1c",
+   "word": "baggage",
+   "normalizedWord": "baggage",
+   "meaning": "hành lý",
+   "partOfSpeech": null,
+   "quizAnswers": 3
+  },
+  {
+   "id": "81cf9a00-4a81-41d1-971b-fbc4562a3944",
+   "word": "childhood",
+   "normalizedWord": "childhood",
+   "meaning": "tuổi thơ",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "c20bf3e7-e9af-4f27-8af3-c7ac0a236d14",
+   "word": "colleague",
+   "normalizedWord": "colleague",
+   "meaning": "đồng nghiệp",
+   "partOfSpeech": null,
+   "quizAnswers": 3
+  },
+  {
+   "id": "fb8f0db4-adac-4661-95dc-64193dab5ec1",
+   "word": "communication",
+   "normalizedWord": "communication",
+   "meaning": "sự giao tiếp",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "04fbfc19-d1e6-4f84-9a99-cf5fa889f336",
+   "word": "competition",
+   "normalizedWord": "competition",
+   "meaning": "cuộc thi, sự cạnh tranh",
+   "partOfSpeech": null,
+   "quizAnswers": 3
+  },
+  {
+   "id": "fd2af6a4-553c-4fc3-9d34-3b4cb79af58a",
+   "word": "confidence",
+   "normalizedWord": "confidence",
+   "meaning": "sự tin tưởng",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "f2fb9f04-ad24-460a-ab42-a8d9091e630f",
+   "word": "cooperation",
+   "normalizedWord": "cooperation",
+   "meaning": "sựu hợp tác",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "ab2cb54a-8b15-43df-ae75-9c3536e9ef3d",
+   "word": "cover letter",
+   "normalizedWord": "cover letter",
+   "meaning": "thư xin việc",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "5758edaf-5974-4e07-bc3a-7be54a52d7df",
+   "word": "dealine",
+   "normalizedWord": "dealine",
+   "meaning": "hạn chót",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "e2f6baa4-278f-411b-bf6c-3810cded0815",
+   "word": "dentist",
+   "normalizedWord": "dentist",
+   "meaning": "nha sĩ",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "03097a93-814e-4cf3-a22d-ef114415fa55",
+   "word": "doctor",
+   "normalizedWord": "doctor",
+   "meaning": "bác sĩ",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "03445bcc-0e93-4c67-909b-40d07b98e566",
+   "word": "improvement",
+   "normalizedWord": "improvement",
+   "meaning": "sự cải thiện",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "1690e6cc-9147-4acc-9100-6a27c7a0370d",
+   "word": "reference",
+   "normalizedWord": "reference",
+   "meaning": "sự tham khảo; người giới thiệu",
+   "partOfSpeech": "noun",
+   "quizAnswers": 4
+  },
+  {
+   "id": "171b4a19-b401-42bd-8233-e95574b2746b",
+   "word": "maintenance",
+   "normalizedWord": "maintenance",
+   "meaning": "sự bảo trì; bảo dưỡng",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2a15b33a-c02b-4e60-97b9-f2b111fe8986",
+   "word": "friendship",
+   "normalizedWord": "friendship",
+   "meaning": "tình bạn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2e04c174-bdea-4fec-b869-0511b5ed0575",
+   "word": "effect",
+   "normalizedWord": "effect",
+   "meaning": "tạo ra; mang lại (sự thay đổi)",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "36229dbe-6d36-41ab-927e-6a2c021a5eac",
+   "word": "filing cabinet",
+   "normalizedWord": "filing cabinet",
+   "meaning": "tủ hồ sơ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "3cb91eb3-2cb9-4307-8a80-dd637fcd0c17",
+   "word": "explanation",
+   "normalizedWord": "explanation",
+   "meaning": "sự giải thích",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "3e6a23fb-0fc8-4930-acf1-a33c85799195",
+   "word": "requirement",
+   "normalizedWord": "requirement",
+   "meaning": "yêu cầu; điều kiện cần",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "40eb9a3a-d36e-4cc6-b2f9-7a1ada4f4685",
+   "word": "action",
+   "normalizedWord": "action",
+   "meaning": "hành động",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "48424765-aee8-4741-b672-b513d0f02808",
+   "word": "filing cabinet",
+   "normalizedWord": "filing cabinet",
+   "meaning": "tủ đựng hồ sơ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "4f8ffc20-95c3-46d1-b5f8-e190b6ec2203",
+   "word": "relationship",
+   "normalizedWord": "relationship",
+   "meaning": "mối quan hệ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "546b6e1a-c8e4-4878-9777-520a5d96286d",
+   "word": "effect",
+   "normalizedWord": "effect",
+   "meaning": "tác động; hiệu ứng; kết quả",
+   "partOfSpeech": "noun",
+   "quizAnswers": 3
+  },
+  {
+   "id": "56cf904f-87ea-443a-99ae-680f591cf504",
+   "word": "productivity",
+   "normalizedWord": "productivity",
+   "meaning": "năng suất",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "5b97014b-8abf-4b15-97de-8082022cee13",
+   "word": "patient",
+   "normalizedWord": "patient",
+   "meaning": "bệnh nhân; người bệnh",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "5ea5c6f7-f01c-4c4e-8a03-d8df2c5e3e99",
+   "word": "appointment",
+   "normalizedWord": "appointment",
+   "meaning": "cuộc hẹn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "6056e147-7b60-4177-8129-f43819f2c175",
+   "word": "qualification",
+   "normalizedWord": "qualification",
+   "meaning": "trình độ; bằng cấp; điều kiện cần",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "61b51111-0390-42d2-b964-fa8fe8f32ab2",
+   "word": "location",
+   "normalizedWord": "location",
+   "meaning": "địa điểm; vị trí",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "61ea6ed5-7d8b-4869-9304-1fcb6e75082d",
+   "word": "approval",
+   "normalizedWord": "approval",
+   "meaning": "sự phê duyệt; chấp thuận",
+   "partOfSpeech": "noun",
+   "quizAnswers": 3
+  },
+  {
+   "id": "65e2cc14-bbb6-445b-9c65-da023c08e789",
+   "word": "confidence",
+   "normalizedWord": "confidence",
+   "meaning": "sự tự tin; sự tin tưởng",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "7f771f4e-d9e9-454d-ab24-166c6130ed90",
+   "word": "employee",
+   "normalizedWord": "employee",
+   "meaning": "nhân viên",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "81e4fd97-aaef-42d8-b4f7-25a8cb04cb8f",
+   "word": "cooperation",
+   "normalizedWord": "cooperation",
+   "meaning": "sự hợp tác",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "828d95d0-3475-4c35-9dd0-2f28cd44be44",
+   "word": "achievement",
+   "normalizedWord": "achievement",
+   "meaning": "thành tựu; thành tích",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "835d8a89-6780-47a2-b00b-417518ef6118",
+   "word": "furniture",
+   "normalizedWord": "furniture",
+   "meaning": "đồ nội thất (không đếm được)",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "8a3b1233-dd78-480a-a4be-54f1cef9e356",
+   "word": "communication",
+   "normalizedWord": "communication",
+   "meaning": "sự giao tiếp; truyền thông",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "8cf5bd4a-8752-4bc4-b083-41b9614b2f58",
+   "word": "procedure",
+   "normalizedWord": "procedure",
+   "meaning": "quy trình; thủ tục",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "8f9dffc8-fd97-4676-af47-26b65cfc8dc1",
+   "word": "product",
+   "normalizedWord": "product",
+   "meaning": "sản phẩm",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "957c7d34-329d-4874-bf46-11b903b7dbc2",
+   "word": "luggage",
+   "normalizedWord": "luggage",
+   "meaning": "hành lý",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "99fbd54e-d9fb-40b0-b1bf-d5f02fd3a2a5",
+   "word": "quality",
+   "normalizedWord": "quality",
+   "meaning": "chất lượng",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "9d6aec13-6f53-4b52-9308-e1d4d49ccffe",
+   "word": "engineer",
+   "normalizedWord": "engineer",
+   "meaning": "kỹ sư",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "b0cb5e37-c76a-4409-8d22-56a5d0a06f52",
+   "word": "report",
+   "normalizedWord": "report",
+   "meaning": "báo cáo",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "b3b30fe6-bd2d-46bf-94ad-89035f4e8cd3",
+   "word": "profession",
+   "normalizedWord": "profession",
+   "meaning": "nghề nghiệp",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "b495f81b-9676-4ca3-87dd-6bcd0de7a91a",
+   "word": "musician",
+   "normalizedWord": "musician",
+   "meaning": "nhạc sĩ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "b62bb29a-9ee0-415e-8691-ce82ceec2ca4",
+   "word": "production",
+   "normalizedWord": "production",
+   "meaning": "sự sản xuất",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "b6c05cf8-b8da-444b-a8bc-0a282e43ab4a",
+   "word": "resume",
+   "normalizedWord": "resume",
+   "meaning": "sơ yếu lý lịch; CV",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ba5dd189-b353-4e9f-820b-7068674f2022",
+   "word": "quantity",
+   "normalizedWord": "quantity",
+   "meaning": "số lượng",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "bab9c816-84ef-428a-a8ed-61db9d4992a8",
+   "word": "entertainment",
+   "normalizedWord": "entertainment",
+   "meaning": "sự giải trí",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "be51d3ad-4cf4-4bda-8619-0c304de581e5",
+   "word": "environment",
+   "normalizedWord": "environment",
+   "meaning": "môi trường",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "bea69d3c-184b-4df6-b9e1-d6f9c92a33d8",
+   "word": "process",
+   "normalizedWord": "process",
+   "meaning": "quá trình; quy trình",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "c477cc8c-ae5d-45b2-bd80-f0cef21f0909",
+   "word": "manager",
+   "normalizedWord": "manager",
+   "meaning": "người quản lý",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "c7a1874c-0eef-4979-9232-9cf26bc5fa6f",
+   "word": "fashion",
+   "normalizedWord": "fashion",
+   "meaning": "thời trang",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "c7dec780-69b6-4df7-931c-04ceba0ed453",
+   "word": "application",
+   "normalizedWord": "application",
+   "meaning": "đơn đăng ký; hồ sơ ứng tuyển; ứng dụng",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "c8734e61-9607-44f4-9ae9-0f2cae4ab1f5",
+   "word": "question",
+   "normalizedWord": "question",
+   "meaning": "câu hỏi",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "c92dbd5e-6ad3-412d-8ff9-351f1577ea06",
+   "word": "efficiency",
+   "normalizedWord": "efficiency",
+   "meaning": "hiệu suất; sự hiệu quả",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "cca39dc7-3bec-4a64-8259-72bc44629508",
+   "word": "professor",
+   "normalizedWord": "professor",
+   "meaning": "giáo sư",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "d5c11b1f-ab59-4c81-a618-b1910fb1545c",
+   "word": "equipment",
+   "normalizedWord": "equipment",
+   "meaning": "thiết bị (không đếm được)",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "d73764de-cfcf-451f-9536-a7e651a1ccca",
+   "word": "instructor",
+   "normalizedWord": "instructor",
+   "meaning": "người hướng dẫn; giảng viên",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "db2ebee8-c710-4542-8720-8ae30c07b065",
+   "word": "happiness",
+   "normalizedWord": "happiness",
+   "meaning": "niềm hạnh phúc",
+   "partOfSpeech": "noun",
+   "quizAnswers": 4
+  },
+  {
+   "id": "de76d488-fff7-48cf-bd68-9fb7e57942d6",
+   "word": "deadline",
+   "normalizedWord": "deadline",
+   "meaning": "hạn chót",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "e60c030c-22b0-43da-8d99-55085c1ff122",
+   "word": "project",
+   "normalizedWord": "project",
+   "meaning": "dự án",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "e84fad79-714e-424c-a9fc-98ac3079e49c",
+   "word": "professional reference",
+   "normalizedWord": "professional reference",
+   "meaning": "người giới thiệu nghề nghiệp; thông tin tham chiếu công việc",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "eee1500e-8300-4d93-a2a3-473949cb5d83",
+   "word": "inspection",
+   "normalizedWord": "inspection",
+   "meaning": "sự kiểm tra; thanh tra",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ef9979b3-5952-436e-bae9-03419212b353",
+   "word": "information",
+   "normalizedWord": "information",
+   "meaning": "thông tin (không đếm được)",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "03078377-70bf-4924-8a96-e4cab6c7d23c",
+   "word": "technician",
+   "normalizedWord": "technician",
+   "meaning": "kỹ thuật viên",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "0e2536be-f5bd-4d34-9158-50322c63b3dd",
+   "word": "sit",
+   "normalizedWord": "sit",
+   "meaning": "ngồi",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "0f8ece7a-52f1-4611-bd50-a3de870b5d00",
+   "word": "clarity",
+   "normalizedWord": "clarity",
+   "meaning": "sự rõ ràng",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "0fb223aa-2d32-4657-b226-9ff74349a79a",
+   "word": "cooperate",
+   "normalizedWord": "cooperate",
+   "meaning": "hợp tác",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "1447e71a-129a-4fb8-8c24-85958e83afb2",
+   "word": "rely",
+   "normalizedWord": "rely",
+   "meaning": "dựa vào; tin cậy",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "1c571803-a484-4147-9584-2f931849522e",
+   "word": "operate",
+   "normalizedWord": "operate",
+   "meaning": "vận hành; hoạt động",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "241407ad-d8b8-4a3d-bf3b-1bd4af3c9965",
+   "word": "hold",
+   "normalizedWord": "hold",
+   "meaning": "cầm; giữ",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "2dad8367-6051-42fa-96e7-aed7b7a9433e",
+   "word": "review",
+   "normalizedWord": "review",
+   "meaning": "sự xem xét; đánh giá; ôn tập",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "37518df7-86c9-42c0-8f36-ea8f5dc4e338",
+   "word": "qualify",
+   "normalizedWord": "qualify",
+   "meaning": "đủ điều kiện; đạt tiêu chuẩn",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "384b8eed-a4f0-412b-b8b9-77841cec954a",
+   "word": "review",
+   "normalizedWord": "review",
+   "meaning": "xem xét; đánh giá; ôn tập",
+   "partOfSpeech": "verb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "39375015-6ad4-49fb-8149-8a8bc9f9d546",
+   "word": "affect",
+   "normalizedWord": "affect",
+   "meaning": "ảnh hưởng đến",
+   "partOfSpeech": "verb",
+   "quizAnswers": 3
+  },
+  {
+   "id": "3c80ed71-b7d9-49a5-aa29-8cf832550a35",
+   "word": "teacher",
+   "normalizedWord": "teacher",
+   "meaning": "giáo viên",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "41a0726c-f9d9-4e0c-b202-3eec45404599",
+   "word": "sadness",
+   "normalizedWord": "sadness",
+   "meaning": "nỗi buồn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "4280a1e1-4e17-4229-86e2-c72d559773c0",
+   "word": "conduct",
+   "normalizedWord": "conduct",
+   "meaning": "tiến hành; thực hiện",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "444edab8-24f1-4afa-bd66-744516ccc3d6",
+   "word": "complete",
+   "normalizedWord": "complete",
+   "meaning": "hoàn thành",
+   "partOfSpeech": "verb",
+   "quizAnswers": 3
+  },
+  {
+   "id": "45e52990-8d47-4288-ab06-0a9c27abf288",
+   "word": "chop",
+   "normalizedWord": "chop",
+   "meaning": "băm; chặt; thái",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "46f732bb-5ec5-4511-bdc9-41c9b2939a5a",
+   "word": "submit",
+   "normalizedWord": "submit",
+   "meaning": "nộp; gửi",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "4e9176cb-0680-48c2-94ad-5c156b0bdcab",
+   "word": "gesture",
+   "normalizedWord": "gesture",
+   "meaning": "ra hiệu; làm cử chỉ",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "53a85325-4ce4-49e4-ad45-5360de325ace",
+   "word": "improve",
+   "normalizedWord": "improve",
+   "meaning": "cải thiện",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "58bb4b17-e213-4363-9228-06cdebc23b95",
+   "word": "reviewer",
+   "normalizedWord": "reviewer",
+   "meaning": "người đánh giá; người rà soát",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "5cf6c78e-f284-4a1f-9322-ea7e444232f5",
+   "word": "survey",
+   "normalizedWord": "survey",
+   "meaning": "cuộc khảo sát",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "6456e446-c946-49f0-8321-c5d550b3168a",
+   "word": "inform",
+   "normalizedWord": "inform",
+   "meaning": "thông báo",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "661e96ad-5c07-479a-9925-5636c4e5f6b7",
+   "word": "succeed",
+   "normalizedWord": "succeed",
+   "meaning": "thành công",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "6d77ae66-af67-4ef6-9323-3850c5e21218",
+   "word": "repair",
+   "normalizedWord": "repair",
+   "meaning": "sửa chữa",
+   "partOfSpeech": "verb",
+   "quizAnswers": 3
+  },
+  {
+   "id": "6edfc1cb-1582-4b01-84f0-7753726e8f65",
+   "word": "achieve",
+   "normalizedWord": "achieve",
+   "meaning": "đạt được",
+   "partOfSpeech": "verb",
+   "quizAnswers": 3
+  },
+  {
+   "id": "84f08028-71ee-46e5-8f04-ee24edcc849f",
+   "word": "actor",
+   "normalizedWord": "actor",
+   "meaning": "diễn viên",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "8681a194-9539-49a0-8092-4c25481e5883",
+   "word": "apply",
+   "normalizedWord": "apply",
+   "meaning": "nộp đơn; ứng tuyển; áp dụng",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "88cddfe4-f64f-49ca-9031-defa1bcb99e9",
+   "word": "reliability",
+   "normalizedWord": "reliability",
+   "meaning": "độ tin cậy",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "8c4188d7-5f82-4f49-9172-ced78e87aeaa",
+   "word": "require",
+   "normalizedWord": "require",
+   "meaning": "yêu cầu; đòi hỏi",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "90748894-2c74-4793-b4fd-2f489462e384",
+   "word": "point",
+   "normalizedWord": "point",
+   "meaning": "chỉ; trỏ",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "93d79dcb-b691-41cf-9cca-fc77c11677fa",
+   "word": "approve",
+   "normalizedWord": "approve",
+   "meaning": "phê duyệt; chấp thuận",
+   "partOfSpeech": "verb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "93ff9192-f390-48e1-ba24-16fa8c59cf73",
+   "word": "artist",
+   "normalizedWord": "artist",
+   "meaning": "nghệ sĩ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "9e09d7c6-08b2-437c-bff8-c24bc9deadc3",
+   "word": "handle",
+   "normalizedWord": "handle",
+   "meaning": "xử lý; giải quyết",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "a02fb004-16ab-4d06-9626-1517d35f0eef",
+   "word": "maintain",
+   "normalizedWord": "maintain",
+   "meaning": "bảo trì; duy trì",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "a5755a87-d748-4068-9b16-8e23caa36521",
+   "word": "cut",
+   "normalizedWord": "cut",
+   "meaning": "cắt",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "af18b828-ae3c-40de-b07f-17a89a5de0db",
+   "word": "bring",
+   "normalizedWord": "bring",
+   "meaning": "mang theo; đem đến",
+   "partOfSpeech": "verb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "b2868980-a062-4e53-a1fa-0afdccace94c",
+   "word": "stir",
+   "normalizedWord": "stir",
+   "meaning": "khuấy; đảo",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "b92cd14e-6fd6-48c0-a2f6-7f437c526b4b",
+   "word": "immediacy",
+   "normalizedWord": "immediacy",
+   "meaning": "tính tức thời",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "bb6f692c-1da5-4249-b6ca-4b6408909867",
+   "word": "safety",
+   "normalizedWord": "safety",
+   "meaning": "sự an toàn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "beb42502-6bc7-4258-b5be-a6a07eda1364",
+   "word": "lean",
+   "normalizedWord": "lean",
+   "meaning": "nghiêng; dựa",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "c40f8b6e-734e-471c-b12a-061b3d947876",
+   "word": "produce",
+   "normalizedWord": "produce",
+   "meaning": "nông sản; rau củ quả (danh từ)",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "c9a43bb8-57d7-4027-bed7-383ccdce5f28",
+   "word": "responsibility",
+   "normalizedWord": "responsibility",
+   "meaning": "trách nhiệm",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "cd6d8e2a-4a1b-4661-84f9-28f314d6378e",
+   "word": "inspect",
+   "normalizedWord": "inspect",
+   "meaning": "kiểm tra",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "cfe2ec08-d709-45d4-ba6a-f4282b8521de",
+   "word": "produce",
+   "normalizedWord": "produce",
+   "meaning": "sản xuất; tạo ra",
+   "partOfSpeech": "verb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "d2702ffe-28b6-43ba-8061-089ed5a0769f",
+   "word": "supervisor",
+   "normalizedWord": "supervisor",
+   "meaning": "người giám sát",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "d4bf2945-4681-4100-b709-9c92c30ba942",
+   "word": "explain",
+   "normalizedWord": "explain",
+   "meaning": "giải thích",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "d6a332e9-ff03-4976-9080-13fd4987ae37",
+   "word": "scientist",
+   "normalizedWord": "scientist",
+   "meaning": "nhà khoa học",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "da008323-1589-4302-9ece-d6536984fc85",
+   "word": "ensure",
+   "normalizedWord": "ensure",
+   "meaning": "đảm bảo",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "edbc1604-70c9-46eb-90ba-baab16427e4d",
+   "word": "plant",
+   "normalizedWord": "plant",
+   "meaning": "trồng",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ef32c78e-df29-4b22-8d3a-67f974e3fa9a",
+   "word": "shake",
+   "normalizedWord": "shake",
+   "meaning": "lắc; bắt (tay)",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "f48cea68-a438-4f2d-bd77-4b42f485ffeb",
+   "word": "waiter",
+   "normalizedWord": "waiter",
+   "meaning": "nhân viên phục vụ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "fb29fcd6-75b4-4fbc-a333-03f1d071eb26",
+   "word": "success",
+   "normalizedWord": "success",
+   "meaning": "sự thành công",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "001233ad-34f0-4a90-adec-8decd3896bf6",
+   "word": "conduct a meeting",
+   "normalizedWord": "conduct a meeting",
+   "meaning": "tiến hành cuộc họp",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "0c45d5c3-c40e-4949-8dfb-459338322cb6",
+   "word": "express confidence in",
+   "normalizedWord": "express confidence in",
+   "meaning": "bày tỏ sự tin tưởng vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "0d69c40d-d578-4700-ae9d-9ccc29d08e7f",
+   "word": "efficient",
+   "normalizedWord": "efficient",
+   "meaning": "hiệu quả; năng suất cao",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "12d94533-5d98-48d7-b7bd-c38850d8b998",
+   "word": "efficiently",
+   "normalizedWord": "efficiently",
+   "meaning": "một cách hiệu quả",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "17309553-cdc7-41f9-8e32-defc212ab6bc",
+   "word": "work cooperatively",
+   "normalizedWord": "work cooperatively",
+   "meaning": "làm việc hợp tác",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "1e944488-9dcd-4200-9444-330c665f9227",
+   "word": "cooperatively",
+   "normalizedWord": "cooperatively",
+   "meaning": "một cách hợp tác",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "21c59db1-6ff4-4490-8429-45284db4e12c",
+   "word": "reliable",
+   "normalizedWord": "reliable",
+   "meaning": "đáng tin cậy",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "2524917b-a62e-4d7e-b54e-6253a8770ee9",
+   "word": "speak clearly",
+   "normalizedWord": "speak clearly",
+   "meaning": "nói rõ ràng",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "2b212481-cf89-4a18-ad91-01db7dcafdb4",
+   "word": "detailed instructions",
+   "normalizedWord": "detailed instructions",
+   "meaning": "hướng dẫn chi tiết",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2d8b156b-80a3-4eaf-b54d-84199a70a435",
+   "word": "effectively",
+   "normalizedWord": "effectively",
+   "meaning": "một cách hiệu quả",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "2deb8a93-a32b-4682-842c-7b4674ee2e68",
+   "word": "effective",
+   "normalizedWord": "effective",
+   "meaning": "có hiệu quả",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "30c11915-4431-4fcb-a150-75db4cbca3d8",
+   "word": "immediately",
+   "normalizedWord": "immediately",
+   "meaning": "ngay lập tức",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 3
+  },
+  {
+   "id": "3d66da8a-1465-4f01-9785-3f8ecdefd4fd",
+   "word": "work",
+   "normalizedWord": "work",
+   "meaning": "làm việc",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "48d94508-e51e-4469-ab96-4940af4d010f",
+   "word": "careful",
+   "normalizedWord": "careful",
+   "meaning": "cẩn thận",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "4b3a57dd-0bba-4d57-909d-48b4a374478f",
+   "word": "carefully",
+   "normalizedWord": "carefully",
+   "meaning": "một cách cẩn thận",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "55176bcd-3b09-4964-a330-68ae8da73fd7",
+   "word": "professional",
+   "normalizedWord": "professional",
+   "meaning": "chuyên nghiệp; thuộc nghề nghiệp",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "563a1246-f6bc-4cdb-afdf-6333285f004d",
+   "word": "clearly",
+   "normalizedWord": "clearly",
+   "meaning": "một cách rõ ràng",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "5c5a5326-821e-4941-8424-cb964bc51504",
+   "word": "highly qualified",
+   "normalizedWord": "highly qualified",
+   "meaning": "có trình độ cao",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "5cc8b34b-b6ca-4ca3-b350-e379dbba2439",
+   "word": "responsibly",
+   "normalizedWord": "responsibly",
+   "meaning": "một cách có trách nhiệm",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "6ca307ef-7b78-4974-84ba-54d1f477d1e1",
+   "word": "confident",
+   "normalizedWord": "confident",
+   "meaning": "tự tin",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "6ee15455-e0dc-46b4-9b85-045f128cda36",
+   "word": "require further review",
+   "normalizedWord": "require further review",
+   "meaning": "cần được xem xét thêm",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "72fa449b-59f4-44ed-96f6-ff286d7c2262",
+   "word": "conduct a survey",
+   "normalizedWord": "conduct a survey",
+   "meaning": "tiến hành một cuộc khảo sát",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "735c3bb9-2768-4caf-b5d2-ab6778e83579",
+   "word": "importantly",
+   "normalizedWord": "importantly",
+   "meaning": "một cách quan trọng; điều quan trọng là",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "7aaa485b-0082-4197-b4e5-92f069763ba3",
+   "word": "be responsible for",
+   "normalizedWord": "be responsible for",
+   "meaning": "chịu trách nhiệm về",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "8169dd09-08de-47e1-abe8-32b490edc87a",
+   "word": "be responsible for conducting",
+   "normalizedWord": "be responsible for conducting",
+   "meaning": "chịu trách nhiệm tiến hành",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "84c6ba04-3037-4d26-9fa4-350473d3f226",
+   "word": "be interested in",
+   "normalizedWord": "be interested in",
+   "meaning": "quan tâm; hứng thú với",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "850e1e90-c6dd-4a58-b521-8eb865c79230",
+   "word": "responsible",
+   "normalizedWord": "responsible",
+   "meaning": "có trách nhiệm",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "8548c1f9-7b97-483e-a65f-9946bab3dca5",
+   "word": "significantly",
+   "normalizedWord": "significantly",
+   "meaning": "đáng kể; một cách đáng kể",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "9668a210-7347-49c7-8b2e-ff8b7a5d237c",
+   "word": "reliably",
+   "normalizedWord": "reliably",
+   "meaning": "một cách đáng tin cậy",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "9755576f-853c-4915-b14d-f4a27fcc326d",
+   "word": "before the deadline",
+   "normalizedWord": "before the deadline",
+   "meaning": "trước hạn chót",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "9e152f22-172b-4aed-86e3-1d39c205466d",
+   "word": "experienced",
+   "normalizedWord": "experienced",
+   "meaning": "có kinh nghiệm",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "a2275a6d-49ef-4e96-bc7d-da8de4672f49",
+   "word": "available",
+   "normalizedWord": "available",
+   "meaning": "có sẵn; sẵn để sử dụng",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "a487d32b-4570-4296-86f9-5431875cad92",
+   "word": "confidently",
+   "normalizedWord": "confidently",
+   "meaning": "một cách tự tin",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "a5d618e3-a310-4a9b-ab2a-c24b8b7b4258",
+   "word": "qualified",
+   "normalizedWord": "qualified",
+   "meaning": "đủ trình độ; đủ điều kiện",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "a7997fb1-9cc4-4652-a910-a2db09a8ed31",
+   "word": "professionally",
+   "normalizedWord": "professionally",
+   "meaning": "một cách chuyên nghiệp",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 2
+  },
+  {
+   "id": "acbfbabf-166c-4539-994f-3871f62ac894",
+   "word": "detailed",
+   "normalizedWord": "detailed",
+   "meaning": "chi tiết",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "afb755e1-4745-4a20-a04c-0b3072e0212a",
+   "word": "immediate",
+   "normalizedWord": "immediate",
+   "meaning": "ngay lập tức",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 4
+  },
+  {
+   "id": "bc123a56-5647-4eb7-85eb-a7bc8bb83839",
+   "word": "informative",
+   "normalizedWord": "informative",
+   "meaning": "cung cấp nhiều thông tin",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "bef6dae4-2e71-4fb3-ab95-2d63426efd0e",
+   "word": "work efficiently",
+   "normalizedWord": "work efficiently",
+   "meaning": "làm việc hiệu quả",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "bfba4142-6eee-40f7-9c58-214d5b04a6e9",
+   "word": "productive",
+   "normalizedWord": "productive",
+   "meaning": "có năng suất",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 3
+  },
+  {
+   "id": "c2e4e02f-644f-4fc7-8a9d-7caf0c626d68",
+   "word": "make an appointment",
+   "normalizedWord": "make an appointment",
+   "meaning": "đặt lịch hẹn",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "c92d98c3-44ed-41c1-8607-4e7705da5b5a",
+   "word": "speak confidently",
+   "normalizedWord": "speak confidently",
+   "meaning": "nói tự tin",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "cc2dad8b-844a-4179-b6cf-4ca905c8833b",
+   "word": "successful",
+   "normalizedWord": "successful",
+   "meaning": "thành công",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "cdcf0156-721a-4497-ac51-869f517ec871",
+   "word": "clear",
+   "normalizedWord": "clear",
+   "meaning": "rõ ràng",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "d4eb8468-cbb9-4f7f-a8ba-1a6e81040922",
+   "word": "improved",
+   "normalizedWord": "improved",
+   "meaning": "đã được cải thiện",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "de26c32e-0d5e-4dbc-8e7d-f0e63f9ed3ba",
+   "word": "apply for a job",
+   "normalizedWord": "apply for a job",
+   "meaning": "ứng tuyển một công việc",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "e047d8a7-ebd4-4dbd-a04f-3262030907a8",
+   "word": "vacuum",
+   "normalizedWord": "vacuum",
+   "meaning": "hút bụi",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "e3ab8dda-d2f4-4a6a-8345-0ee101f9197d",
+   "word": "cooperative",
+   "normalizedWord": "cooperative",
+   "meaning": "có tinh thần hợp tác",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "e8dc5b6b-66ef-4c53-9e04-7dbe537ecfef",
+   "word": "important",
+   "normalizedWord": "important",
+   "meaning": "quan trọng",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "ea62c9e8-34ca-402f-92ef-4814f506fa83",
+   "word": "successfully",
+   "normalizedWord": "successfully",
+   "meaning": "một cách thành công",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 3
+  },
+  {
+   "id": "08bc5a06-b402-474b-a90b-97f8e8385d39",
+   "word": "sweeping the floor",
+   "normalizedWord": "sweeping the floor",
+   "meaning": "đang quét sàn",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "0bf657f4-7253-4397-a3b8-f67f25dd22bb",
+   "word": "shelves",
+   "normalizedWord": "shelves",
+   "meaning": "các kệ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "12fab0d7-f4b2-4516-8623-1ca814e9d3e4",
+   "word": "chop a vegetable",
+   "normalizedWord": "chop a vegetable",
+   "meaning": "thái rau củ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "15701e51-56e5-433e-aac9-784557253a0a",
+   "word": "shaking hands",
+   "normalizedWord": "shaking hands",
+   "meaning": "đang bắt tay",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "1fb96d84-e4ea-4e76-aaa5-a4c6ba58f058",
+   "word": "grassy area",
+   "normalizedWord": "grassy area",
+   "meaning": "khu vực có cỏ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "20ddc9a6-ddba-4447-bb01-268f31aeea12",
+   "word": "vacuum the floor",
+   "normalizedWord": "vacuum the floor",
+   "meaning": "hút bụi sàn nhà",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "2140339c-df4a-448a-a2a6-416e347f816d",
+   "word": "point at",
+   "normalizedWord": "point at",
+   "meaning": "chỉ vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "24451d4b-ff5b-4bf6-b182-5c3f6c31d074",
+   "word": "silverware",
+   "normalizedWord": "silverware",
+   "meaning": "dao, thìa, nĩa",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "26190834-067f-410d-a5f0-26c947dcc311",
+   "word": "looking at",
+   "normalizedWord": "looking at",
+   "meaning": "đang nhìn vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "27462730-f78a-4db0-b4ee-b92e9d81a4af",
+   "word": "gesture with hands",
+   "normalizedWord": "gesture with hands",
+   "meaning": "ra hiệu bằng tay",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2823ca2d-b665-4633-b2fa-56ba0577ec79",
+   "word": "repairing",
+   "normalizedWord": "repairing",
+   "meaning": "đang sửa chữa",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "30472ddd-3807-4b78-b21f-2baedf1a478c",
+   "word": "bushes",
+   "normalizedWord": "bushes",
+   "meaning": "bụi cây",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "34ba137d-9af8-4dc5-853d-2328b165b184",
+   "word": "provide instructions",
+   "normalizedWord": "provide instructions",
+   "meaning": "cung cấp hướng dẫn",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "41e064a8-1890-477d-b724-151ca886895f",
+   "word": "look at",
+   "normalizedWord": "look at",
+   "meaning": "nhìn vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "4348624e-5503-45c7-8dd3-a8df8b27b6a1",
+   "word": "copying",
+   "normalizedWord": "copying",
+   "meaning": "đang sao chép",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "48ceb35a-0549-42f8-8480-3014d04130d9",
+   "word": "cutting",
+   "normalizedWord": "cutting",
+   "meaning": "đang cắt",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "503b0014-4df8-4291-82e1-722ea6cbea72",
+   "word": "open an account",
+   "normalizedWord": "open an account",
+   "meaning": "mở tài khoản",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "54ec20c6-856e-4eed-befd-7ea6dc672e14",
+   "word": "meet the deadline",
+   "normalizedWord": "meet the deadline",
+   "meaning": "đáp ứng thời hạn",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "5e68b93f-9c57-4bc9-bba6-6404f0fa4b13",
+   "word": "garage",
+   "normalizedWord": "garage",
+   "meaning": "nhà để xe",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "63e40e68-dc10-4c11-9ba8-a30071f65dd6",
+   "word": "plant flowers",
+   "normalizedWord": "plant flowers",
+   "meaning": "trồng hoa",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "69442ae6-231b-425b-9d6b-f5ec17a3448d",
+   "word": "talking",
+   "normalizedWord": "talking",
+   "meaning": "đang nói chuyện",
+   "partOfSpeech": null,
+   "quizAnswers": 0
+  },
+  {
+   "id": "70929f97-8e8c-4572-9d02-97657cf5ca3e",
+   "word": "side of the street",
+   "normalizedWord": "side of the street",
+   "meaning": "bên đường",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "7cca2f88-f942-4d4a-a8cb-f9586376f937",
+   "word": "mopping the floor",
+   "normalizedWord": "mopping the floor",
+   "meaning": "đang lau sàn",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "8227f1ff-0270-40ae-aff1-cf5e664f054a",
+   "word": "waitress",
+   "normalizedWord": "waitress",
+   "meaning": "nữ nhân viên phục vụ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "8ce9682b-6bcc-470f-8e75-704903e11668",
+   "word": "shake hands",
+   "normalizedWord": "shake hands",
+   "meaning": "bắt tay",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "8e83b0b7-4a11-4069-bf64-2ed579f20c59",
+   "word": "blind",
+   "normalizedWord": "blind",
+   "meaning": "rèm cửa",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "8eab5b20-8eea-40b4-baf1-d27824ddb696",
+   "word": "hold a watering can",
+   "normalizedWord": "hold a watering can",
+   "meaning": "cầm bình tưới cây",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "91c5481c-88a7-490a-83e4-894a3473b925",
+   "word": "driving",
+   "normalizedWord": "driving",
+   "meaning": "đang lái xe",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "9b0afe7a-4a66-4da2-9966-8b10e7ea2e86",
+   "word": "cloth",
+   "normalizedWord": "cloth",
+   "meaning": "vải; khăn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 2
+  },
+  {
+   "id": "a527c2e2-1956-4997-8463-2444a13d3429",
+   "word": "sofa",
+   "normalizedWord": "sofa",
+   "meaning": "ghế sofa",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "aaceb842-a88e-42e3-87b9-d460b4f25757",
+   "word": "stir a pot",
+   "normalizedWord": "stir a pot",
+   "meaning": "khuấy nồi",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ab99c205-a538-4802-a3ba-3fd93214db2a",
+   "word": "lean on",
+   "normalizedWord": "lean on",
+   "meaning": "dựa vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "aea1aa10-9b1a-4c6f-892a-c144e842b17a",
+   "word": "fence",
+   "normalizedWord": "fence",
+   "meaning": "hàng rào",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "af23bee4-775d-4c11-9517-f15f262f30bf",
+   "word": "ceiling",
+   "normalizedWord": "ceiling",
+   "meaning": "trần nhà",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "b00eb19a-1473-4e22-8806-1abff78c0f94",
+   "word": "clearing",
+   "normalizedWord": "clearing",
+   "meaning": "đang dọn dẹp",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "b75a1972-aa3c-43a8-825d-08c81622513d",
+   "word": "railing",
+   "normalizedWord": "railing",
+   "meaning": "lan can; tay vịn",
+   "partOfSpeech": null,
+   "quizAnswers": 2
+  },
+  {
+   "id": "b9908cec-74e8-4362-8cea-92ac4181cd52",
+   "word": "lamp",
+   "normalizedWord": "lamp",
+   "meaning": "đèn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "c40b76b5-5423-40fa-a9c1-2bc7fc55551e",
+   "word": "inventory",
+   "normalizedWord": "inventory",
+   "meaning": "hàng tồn kho; việc kiểm kê",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "cc443bf7-2dfa-4860-952f-8bd758056db6",
+   "word": "complete the task",
+   "normalizedWord": "complete the task",
+   "meaning": "hoàn thành nhiệm vụ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "cdab5226-d6d8-46ca-b7e4-db3c333019ea",
+   "word": "business card",
+   "normalizedWord": "business card",
+   "meaning": "danh thiếp",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "d0d770f4-9a1c-4c93-87d9-947e6dc67e2d",
+   "word": "rack",
+   "normalizedWord": "rack",
+   "meaning": "giá; kệ",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "d10bb580-95a1-4f5f-b604-2fc74b14f4f1",
+   "word": "put reports back",
+   "normalizedWord": "put reports back",
+   "meaning": "đặt báo cáo về chỗ cũ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "d2a87d03-e8c0-460d-aa0b-87b250ecb74b",
+   "word": "improve productivity",
+   "normalizedWord": "improve productivity",
+   "meaning": "cải thiện năng suất",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "de521b43-ae53-4a1b-9647-00aabc6b795d",
+   "word": "artwork",
+   "normalizedWord": "artwork",
+   "meaning": "tác phẩm nghệ thuật",
+   "partOfSpeech": "noun",
+   "quizAnswers": 3
+  },
+  {
+   "id": "eb01de1d-8f64-4d20-bf31-85c91064a3db",
+   "word": "dish",
+   "normalizedWord": "dish",
+   "meaning": "đĩa; món ăn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 3
+  },
+  {
+   "id": "ee18b83b-e8ac-441e-b525-3cf8a4bbfc9d",
+   "word": "merchandise",
+   "normalizedWord": "merchandise",
+   "meaning": "hàng hóa",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ef949fd2-1368-460a-b914-96ef8cc6c75b",
+   "word": "watering can",
+   "normalizedWord": "watering can",
+   "meaning": "bình tưới cây",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "f110612b-22ff-4a65-bb31-05390b0957ec",
+   "word": "sitting",
+   "normalizedWord": "sitting",
+   "meaning": "đang ngồi",
+   "partOfSpeech": null,
+   "quizAnswers": 1
+  },
+  {
+   "id": "f779c086-8895-4e7c-a0a3-294441cd9cfe",
+   "word": "dishes",
+   "normalizedWord": "dishes",
+   "meaning": "các đĩa; các món ăn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "fab41611-c5b2-4d77-b1cd-6743bb5653df",
+   "word": "regular maintenance",
+   "normalizedWord": "regular maintenance",
+   "meaning": "bảo trì định kỳ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "067a2e1d-d65f-42f6-81ac-747ab47fe96c",
+   "word": "driven",
+   "normalizedWord": "driven",
+   "meaning": "được lái",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "267f9a8d-357d-4b52-b02b-03e0f9d7747e",
+   "word": "parked",
+   "normalizedWord": "parked",
+   "meaning": "được đỗ; đậu",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "27591b2a-4751-4475-8a0c-1af193cadc4f",
+   "word": "turned on",
+   "normalizedWord": "turned on",
+   "meaning": "được bật",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "2f6f8c48-6c19-47ff-9451-bf481108751e",
+   "word": "covered with",
+   "normalizedWord": "covered with",
+   "meaning": "được phủ bằng",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "33533422-836b-4878-805c-084ba1b34c88",
+   "word": "taking inventory",
+   "normalizedWord": "taking inventory",
+   "meaning": "đang kiểm kê",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 3
+  },
+  {
+   "id": "3e003567-3ad8-4bc2-a5d6-2edb29faef00",
+   "word": "folded",
+   "normalizedWord": "folded",
+   "meaning": "được gấp",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "49643ad5-5938-4ed7-9e51-06a74d2f6cdc",
+   "word": "polished",
+   "normalizedWord": "polished",
+   "meaning": "được đánh bóng",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "5439ff54-b45b-4275-b586-776916776eba",
+   "word": "posted",
+   "normalizedWord": "posted",
+   "meaning": "được dán; niêm yết",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "617834a1-f61e-442c-af92-0e3151b2e1a6",
+   "word": "hat",
+   "normalizedWord": "hat",
+   "meaning": "mũ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "6497050c-b880-4951-905a-76b7c401f6ca",
+   "word": "holding a pen",
+   "normalizedWord": "holding a pen",
+   "meaning": "đang cầm bút",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "6bab2ea2-5230-4a3e-8171-c982e7955eb7",
+   "word": "laid out",
+   "normalizedWord": "laid out",
+   "meaning": "được bày; trải ra",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "6ee85fd2-9f6d-4912-b922-e8094581d5da",
+   "word": "hanging on",
+   "normalizedWord": "hanging on",
+   "meaning": "đang treo trên",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "77f154ff-e167-4d1f-ad80-30b5e45682f0",
+   "word": "sitting down",
+   "normalizedWord": "sitting down",
+   "meaning": "đang ngồi xuống",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "97b04cd5-0d9a-4dc8-8956-5d9435d010c4",
+   "word": "rolling up the blind",
+   "normalizedWord": "rolling up the blind",
+   "meaning": "đang cuộn rèm",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "9be0754f-257f-4da4-bf4f-de08ee6d5039",
+   "word": "looking at a computer",
+   "normalizedWord": "looking at a computer",
+   "meaning": "đang nhìn máy tính",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 4
+  },
+  {
+   "id": "a9e93160-4ba8-488e-b487-ccc4b6728513",
+   "word": "leaning against a wall",
+   "normalizedWord": "leaning against a wall",
+   "meaning": "đang dựa vào tường",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "ad65c91a-2a74-449d-94ae-a3e5cc88a0a3",
+   "word": "pointing at something",
+   "normalizedWord": "pointing at something",
+   "meaning": "đang chỉ vào vật gì đó",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ae9f01bd-8835-450c-83b9-06f5628af208",
+   "word": "in front of",
+   "normalizedWord": "in front of",
+   "meaning": "ở phía trước",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "cd447db2-b057-4970-922a-946914c28586",
+   "word": "neatly",
+   "normalizedWord": "neatly",
+   "meaning": "gọn gàng",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "d0294868-b889-42aa-8d5c-a5157ee663ea",
+   "word": "chained to",
+   "normalizedWord": "chained to",
+   "meaning": "được xích vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "d1456d35-6b5a-4207-a97c-0a9bbae4c144",
+   "word": "taking notes",
+   "normalizedWord": "taking notes",
+   "meaning": "đang ghi chép",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "da7496a2-b375-413a-8f7f-9b136d83ffe7",
+   "word": "leaving the room",
+   "normalizedWord": "leaving the room",
+   "meaning": "đang rời khỏi phòng",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "e639f39a-832b-4740-991a-5d04fda2ece0",
+   "word": "poster",
+   "normalizedWord": "poster",
+   "meaning": "áp phích",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "fd2170c1-5921-4730-b94b-c786f01cd51c",
+   "word": "putting on a hat",
+   "normalizedWord": "putting on a hat",
+   "meaning": "đang đội mũ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "0ee21b9c-9b27-4929-a428-a7207f1aa2bf",
+   "word": "shelf",
+   "normalizedWord": "shelf",
+   "meaning": "kệ; giá đỡ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "12637557-8e0b-49c2-921f-7f4b8ad1e94c",
+   "word": "arrange",
+   "normalizedWord": "arrange",
+   "meaning": "sắp xếp",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "20f75cee-2522-44d0-8592-89f28895013e",
+   "word": "peace",
+   "normalizedWord": "peace",
+   "meaning": "hòa bình",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2cf74df2-95e5-4112-8e5c-9c2248715375",
+   "word": "empty",
+   "normalizedWord": "empty",
+   "meaning": "trống",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2fbb85fa-0cbc-4362-afcc-677708a9ea2a",
+   "word": "vase of flowers",
+   "normalizedWord": "vase of flowers",
+   "meaning": "bình hoa",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "3047cdca-e1a5-40f1-b273-4270565207c6",
+   "word": "ahead of schedule",
+   "normalizedWord": "ahead of schedule",
+   "meaning": "sớm hơn kế hoạch",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "35139ddc-b5e7-4392-8595-12284588269d",
+   "word": "remain",
+   "normalizedWord": "remain",
+   "meaning": "vẫn còn; duy trì trạng thái",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "4727d0b1-10a9-4398-bed6-d41a5afa709b",
+   "word": "comfortable",
+   "normalizedWord": "comfortable",
+   "meaning": "thoải mái",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "4f47b013-74fd-48e1-85d6-7c015ed788ef",
+   "word": "profitable",
+   "normalizedWord": "profitable",
+   "meaning": "có lợi nhuận",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "55a32ff6-b9a5-4b73-9ded-b4d05701cb8e",
+   "word": "taste",
+   "normalizedWord": "taste",
+   "meaning": "vị",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "596854f9-17ed-4c67-b4e9-676821f609b9",
+   "word": "wonderful",
+   "normalizedWord": "wonderful",
+   "meaning": "tuyệt vời",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "60c027ee-ea82-49ac-a759-2f90239358dd",
+   "word": "dusty",
+   "normalizedWord": "dusty",
+   "meaning": "đầy bụi",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "623303a8-4628-4204-bfc8-56687193efc8",
+   "word": "dependent",
+   "normalizedWord": "dependent",
+   "meaning": "phụ thuộc",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "6837172f-0bb2-475c-8527-860891f80363",
+   "word": "damaged",
+   "normalizedWord": "damaged",
+   "meaning": "bị hư hỏng (dạng V3)",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "6d2ec1bc-a334-489c-900b-25979dfa60be",
+   "word": "crowded",
+   "normalizedWord": "crowded",
+   "meaning": "đông đúc",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "6dd49278-d750-4dbd-8771-31437496ad65",
+   "word": "tablecloth",
+   "normalizedWord": "tablecloth",
+   "meaning": "khăn trải bàn",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "714fbbbf-be05-4f78-9216-80de0bcde42a",
+   "word": "lined up",
+   "normalizedWord": "lined up",
+   "meaning": "xếp thành hàng; được xếp thành hàng",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "72f0c5b2-aeef-4a64-8522-2c0671c129c2",
+   "word": "released",
+   "normalizedWord": "released",
+   "meaning": "được phát hành; được thả (dạng V3)",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "7413fa26-770e-4307-906b-1da79d1013cd",
+   "word": "independent",
+   "normalizedWord": "independent",
+   "meaning": "độc lập",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "79516100-8535-4289-b702-e8ad42ca78c0",
+   "word": "creative",
+   "normalizedWord": "creative",
+   "meaning": "sáng tạo",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "7d530e52-533b-4237-9ce9-4f0bd3b55b23",
+   "word": "planted",
+   "normalizedWord": "planted",
+   "meaning": "được trồng (dạng V3)",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "811bf871-e1f0-41d1-b674-463f04a8e800",
+   "word": "serve",
+   "normalizedWord": "serve",
+   "meaning": "phục vụ",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "827bb71b-119c-43a5-80cd-cece5eec6639",
+   "word": "pushed in",
+   "normalizedWord": "pushed in",
+   "meaning": "được đẩy vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "88b0391f-68c0-435f-a9c8-54940ff7f803",
+   "word": "placed on",
+   "normalizedWord": "placed on",
+   "meaning": "được đặt lên",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "88efefa2-3331-41e6-b79f-37f2084050db",
+   "word": "pick up",
+   "normalizedWord": "pick up",
+   "meaning": "nhặt lên; đón; lấy",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "897e56ef-e373-4cfd-8301-bfbda2472204",
+   "word": "fork",
+   "normalizedWord": "fork",
+   "meaning": "cái nĩa",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "8c175e55-3950-441f-829b-3b5bd07ca3a7",
+   "word": "musical",
+   "normalizedWord": "musical",
+   "meaning": "thuộc âm nhạc",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "8c66a360-9c11-4e78-8af9-05816e219a28",
+   "word": "news",
+   "normalizedWord": "news",
+   "meaning": "tin tức",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "9c16c779-722d-4cf6-82a3-64ca528b98e1",
+   "word": "smell",
+   "normalizedWord": "smell",
+   "meaning": "mùi",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "a81881fd-0bb2-4e61-b704-3ad2edf9315d",
+   "word": "extremely",
+   "normalizedWord": "extremely",
+   "meaning": "cực kỳ",
+   "partOfSpeech": "adverb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "a9759aaf-c154-48d6-a197-cb408f4222fd",
+   "word": "posted on",
+   "normalizedWord": "posted on",
+   "meaning": "được đăng/dán lên",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 2
+  },
+  {
+   "id": "c0c26fb4-c9ce-4475-9fcf-3d862480b1a5",
+   "word": "sorted",
+   "normalizedWord": "sorted",
+   "meaning": "được phân loại (dạng V3)",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 2
+  },
+  {
+   "id": "c295d874-db32-4b04-971a-7b3bc47f4aca",
+   "word": "become",
+   "normalizedWord": "become",
+   "meaning": "trở thành",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "c9a6f9f2-23b0-403e-bbfb-36999ff84d46",
+   "word": "put into",
+   "normalizedWord": "put into",
+   "meaning": "đặt vào; đưa vào",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 0
+  },
+  {
+   "id": "d2204589-e0cd-4fe8-b4f0-89f1495cbc27",
+   "word": "variable",
+   "normalizedWord": "variable",
+   "meaning": "có thể thay đổi",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "da8a4c20-6504-4579-ad4f-dceffa7aad50",
+   "word": "selfish",
+   "normalizedWord": "selfish",
+   "meaning": "ích kỷ",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "f43e4c29-c5e7-4b29-ace9-622c8c805cdb",
+   "word": "hung on",
+   "normalizedWord": "hung on",
+   "meaning": "treo trên; được treo trên",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "f47ab0cf-0f6a-4d02-99f9-80a6b77b918c",
+   "word": "childish",
+   "normalizedWord": "childish",
+   "meaning": "trẻ con; thiếu chín chắn",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "f4b6ee14-1147-458e-b414-7aba6927c0cf",
+   "word": "the ground",
+   "normalizedWord": "the ground",
+   "meaning": "mặt đất",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "16b02312-1312-4237-8b6f-9c193005b563",
+   "word": "decline",
+   "normalizedWord": "decline",
+   "meaning": "từ chối; suy giảm",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "2c725179-4288-488d-ab67-0621c3964780",
+   "word": "variable",
+   "normalizedWord": "variable",
+   "meaning": "biến số",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "304265c4-c7bf-42be-8108-ddac6e6e9e90",
+   "word": "malfunction",
+   "normalizedWord": "malfunction",
+   "meaning": "hoạt động sai",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "38c40cd4-f60b-4b00-8e27-657e9cf6231e",
+   "word": "decline",
+   "normalizedWord": "decline",
+   "meaning": "sự suy giảm",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "4476055b-557f-4079-ad76-81ede1938048",
+   "word": "patient",
+   "normalizedWord": "patient",
+   "meaning": "kiên nhẫn",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 1
+  },
+  {
+   "id": "4b34abad-9b07-4060-938c-b8594102bee5",
+   "word": "malfunction",
+   "normalizedWord": "malfunction",
+   "meaning": "sự trục trặc",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "52124e6a-fd58-41eb-a2d0-287b741295ac",
+   "word": "empty",
+   "normalizedWord": "empty",
+   "meaning": "làm trống",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "65dd569e-db02-4c98-a442-fb92c20f3c03",
+   "word": "musical",
+   "normalizedWord": "musical",
+   "meaning": "vở nhạc kịch",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "81b86b1d-7b3b-410d-b5b1-6ae366519ef6",
+   "word": "conference",
+   "normalizedWord": "conference",
+   "meaning": "hội nghị; hội thảo",
+   "partOfSpeech": "noun",
+   "quizAnswers": 0
+  },
+  {
+   "id": "897c0ce6-6af2-4eca-9b2c-7b75fd945519",
+   "word": "smell",
+   "normalizedWord": "smell",
+   "meaning": "ngửi",
+   "partOfSpeech": "verb",
+   "quizAnswers": 1
+  },
+  {
+   "id": "9267b5e9-1fec-42cd-beb8-045e47ad1e0c",
+   "word": "urgent",
+   "normalizedWord": "urgent",
+   "meaning": "khẩn cấp",
+   "partOfSpeech": "adjective",
+   "quizAnswers": 0
+  },
+  {
+   "id": "94c660a4-3953-4f26-bb55-878db7dce0a6",
+   "word": "rack",
+   "normalizedWord": "rack",
+   "meaning": "giá đỡ; giá để đồ",
+   "partOfSpeech": "noun",
+   "quizAnswers": 1
+  },
+  {
+   "id": "a3f3e49f-ce3f-472d-b9a4-bf7b1c3e8fd7",
+   "word": "taste",
+   "normalizedWord": "taste",
+   "meaning": "nếm",
+   "partOfSpeech": "verb",
+   "quizAnswers": 0
+  },
+  {
+   "id": "e886a47e-166c-433b-84aa-6a16ff7b5890",
+   "word": "go over",
+   "normalizedWord": "go over",
+   "meaning": "xem lại; kiểm tra kỹ",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  },
+  {
+   "id": "ef7ad38f-23f1-4961-8c3f-124ba7281bde",
+   "word": "cut down on",
+   "normalizedWord": "cut down on",
+   "meaning": "cắt giảm; hạn chế",
+   "partOfSpeech": "phrase",
+   "quizAnswers": 1
+  }
+ ]
+}
