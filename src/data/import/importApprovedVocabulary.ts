@@ -16,6 +16,10 @@ import {
   WORD_LIST_2026_11_04,
   WORD_LIST_2026_11_04_CLASSIFIED,
 } from './wordList20261104';
+import {
+  NEAR_DUPLICATES_2026_12_07,
+  WORD_LIST_2026_12_07,
+} from './wordList20261207';
 
 /** Recorded in `imports` once the list has been applied; it never runs again. */
 export const TOEIC_2026_11_01_IMPORT_ID = 'toeic_2026_11_01';
@@ -29,6 +33,9 @@ export const WORD_LIST_2026_11_04_IMPORT_ID = 'word_list_2026_11_04';
 /** The classified version of the 2026-11-04 list (56 entries). */
 export const WORD_LIST_2026_11_04_CLASSIFIED_IMPORT_ID =
   'word_list_2026_11_04_classified';
+
+/** The TOEIC word list of 2026-12-07 (155 words, classified). */
+export const WORD_LIST_2026_12_07_IMPORT_ID = 'word_list_2026_12_07';
 
 /** Word groups saved per transaction. */
 const BATCH_SIZE = 50;
@@ -422,6 +429,27 @@ export async function runClassifiedWordListImport(
   );
 }
 
+/** Runs the 2026-12-07 TOEIC list once per install. */
+export function runWordList20261207Import(
+  db: SqlDatabase,
+  repository: VocabularyRepository,
+  now: () => Date = () => new Date(),
+): Promise<ClassifiedReport | null> {
+  return runOnce(
+    db,
+    WORD_LIST_2026_12_07_IMPORT_ID,
+    () =>
+      applyClassifiedList(
+        repository,
+        WORD_LIST_2026_12_07,
+        // No unclassified first version of this list was ever saved.
+        { rows: [], completedAt: null },
+        NEAR_DUPLICATES_2026_12_07,
+      ),
+    now,
+  );
+}
+
 /**
  * Every bundled list, oldest first, so a fresh install sees the same library
  * the lists were checked against. Each list is recorded on its own: a failed
@@ -446,4 +474,5 @@ export async function runPendingImports(
     ],
   );
   await runClassifiedWordListImport(db, repository, now);
+  await runWordList20261207Import(db, repository, now);
 }
