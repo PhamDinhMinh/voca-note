@@ -30,3 +30,14 @@ jest.mock('react-native-keychain', () => {
     resetGenericPassword: jest.fn(async ({ service }) => items.delete(service)),
   };
 });
+
+// WebView is native; tests render a plain View in its place.
+jest.mock('react-native-webview', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const WebView = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ reload: jest.fn() }));
+    return React.createElement(View, { testID: 'webview-mock', ...props });
+  });
+  return { __esModule: true, WebView, default: WebView };
+});

@@ -1,7 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  FlatList,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { CloudCheck, CloudDownload, NotebookPen, Play, Plus, Search, SearchX, X } from 'lucide-react-native';
+import {
+  CloudCheck,
+  CloudDownload,
+  NotebookPen,
+  Play,
+  Plus,
+  Search,
+  SearchX,
+  X,
+} from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootScreenProps } from '../../../app/navigation/types';
 import { useServices } from '../../../app/services';
@@ -16,13 +31,21 @@ import { IconButton } from '../../../shared/components/IconButton';
 import { Screen } from '../../../shared/components/Screen';
 import { TextField } from '../../../shared/components/TextField';
 import { WordRow } from '../components/WordRow';
+import { HomeWebView } from '../components/HomeWebView';
+import { homeWebViewUrl } from '../../../app/webviewConfig';
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; words: Vocabulary[] }
   | { status: 'error' };
 
-function BrandTitle({ count, right }: { count: number | null; right?: React.ReactNode }) {
+function BrandTitle({
+  count,
+  right,
+}: {
+  count: number | null;
+  right?: React.ReactNode;
+}) {
   return (
     <View style={styles.brand}>
       <View>
@@ -39,8 +62,8 @@ function BrandTitle({ count, right }: { count: number | null; right?: React.Reac
           {count === null
             ? 'Your personal word notebook'
             : count === 1
-              ? '1 word in your notebook'
-              : `${count} words in your notebook`}
+            ? '1 word in your notebook'
+            : `${count} words in your notebook`}
         </AppText>
       </View>
       {right}
@@ -54,6 +77,18 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [query, setQuery] = useState('');
   const [codeUnsaved, setCodeUnsaved] = useState(false);
+  const [webExpanded, setWebExpanded] = useState(false);
+  const toggleWebExpanded = useCallback(() => setWebExpanded(v => !v), []);
+
+  // Android back leaves full screen before leaving the app.
+  useEffect(() => {
+    if (!webExpanded) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setWebExpanded(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [webExpanded]);
 
   const load = useCallback(() => {
     let active = true;
@@ -63,20 +98,30 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
       .catch(() => active && setState({ status: 'error' }));
     backup
       ?.getStatus()
-      .then(status => active && setCodeUnsaved(!!status.recoveryCode && !status.recoveryCodeSaved))
+      .then(
+        status =>
+          active &&
+          setCodeUnsaved(!!status.recoveryCode && !status.recoveryCodeSaved),
+      )
       // The reminder is optional; the library works without it.
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [vocabulary, backup]);
-  const openBackup = useCallback(() => navigation.navigate('Backup'), [navigation]);
+  const openBackup = useCallback(
+    () => navigation.navigate('Backup'),
+    [navigation],
+  );
 
   useFocusEffect(load);
   // Words restored or pulled in the background show up without leaving the screen.
   useEffect(() => backup?.onDataChanged(() => load()), [backup, load]);
 
-  const words = useMemo(() => (state.status === 'ready' ? state.words : []), [state]);
+  const words = useMemo(
+    () => (state.status === 'ready' ? state.words : []),
+    [state],
+  );
   const visible = useMemo(() => filterVocabulary(words, query), [words, query]);
   const openWord = useCallback(
     (item: Vocabulary) => navigation.navigate('EditWord', { wordId: item.id }),
@@ -97,7 +142,9 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
           tone="error"
           title="Couldn't load your words"
           message="Something went wrong reading your notebook on this device."
-          action={<Button label="Try again" variant="ghost" compact onPress={load} />}
+          action={
+            <Button label="Try again" variant="ghost" compact onPress={load} />
+          }
           testID="library-error"
         />
       );
@@ -148,20 +195,30 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
 
   return (
     <Screen edges={['top', 'left', 'right']} testID="library-screen">
-      <BrandTitle
-        count={state.status === 'ready' ? words.length : null}
-        right={
-          backup ? (
-            <IconButton
-              icon={CloudCheck}
-              label="Backup and restore"
-              onPress={openBackup}
-              testID="library-backup"
-            />
-          ) : null
-        }
-      />
-      {codeUnsaved && words.length > 0 ? (
+      {webExpanded ? null : (
+        <BrandTitle
+          count={state.status === 'ready' ? words.length : null}
+          right={
+            backup ? (
+              <IconButton
+                icon={CloudCheck}
+                label="Backup and restore"
+                onPress={openBackup}
+                testID="library-backup"
+              />
+            ) : null
+          }
+        />
+      )}
+      {homeWebViewUrl ? (
+        <HomeWebView
+          url={homeWebViewUrl}
+          expanded={webExpanded}
+          onToggleExpanded={toggleWebExpanded}
+          bottomInset={insets.bottom}
+        />
+      ) : null}
+      {codeUnsaved && words.length > 0 && !webExpanded ? (
         <View style={styles.reminder}>
           <Banner
             tone="info"
@@ -181,7 +238,7 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
           />
         </View>
       ) : null}
-      {words.length > 0 ? (
+      {words.length > 0 && !webExpanded ? (
         <View style={styles.search}>
           <TextField
             icon={Search}
@@ -195,30 +252,41 @@ export function LibraryScreen({ navigation }: RootScreenProps<'Library'>) {
             testID="library-search"
             trailing={
               query ? (
-                <IconButton icon={X} label="Clear search" onPress={() => setQuery('')} />
+                <IconButton
+                  icon={X}
+                  label="Clear search"
+                  onPress={() => setQuery('')}
+                />
               ) : null
             }
           />
         </View>
       ) : null}
-      <View style={styles.body}>{renderBody()}</View>
-      <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
-        <Button
-          label="Add word"
-          icon={Plus}
-          variant="secondary"
-          onPress={() => navigation.navigate('AddWord')}
-          style={styles.actionButton}
-          testID="library-add"
-        />
-        <Button
-          label="Play quiz"
-          icon={Play}
-          onPress={() => navigation.navigate('QuizSetup')}
-          style={styles.actionButton}
-          testID="library-quiz"
-        />
-      </View>
+      {webExpanded ? null : <View style={styles.body}>{renderBody()}</View>}
+      {webExpanded ? null : (
+        <View
+          style={[
+            styles.actions,
+            { paddingBottom: Math.max(insets.bottom, spacing.lg) },
+          ]}
+        >
+          <Button
+            label="Add word"
+            icon={Plus}
+            variant="secondary"
+            onPress={() => navigation.navigate('AddWord')}
+            style={styles.actionButton}
+            testID="library-add"
+          />
+          <Button
+            label="Play quiz"
+            icon={Play}
+            onPress={() => navigation.navigate('QuizSetup')}
+            style={styles.actionButton}
+            testID="library-quiz"
+          />
+        </View>
+      )}
     </Screen>
   );
 }
